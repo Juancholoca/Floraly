@@ -19,17 +19,17 @@ const sections = [
   },
   {
     title: "Pedidos",
-    description: "Próximamente: seguimiento de pedidos.",
+    description: "Consultá los pedidos generados por los clientes.",
     href: "/admin/pedidos",
     symbol: "↗",
-    upcoming: true,
+    upcoming: false,
   },
   {
     title: "Stock",
-    description: "Próximamente: control de existencias.",
+    description: "Consultá saldos y registrá movimientos de stock.",
     href: "/admin/stock",
     symbol: "◌",
-    upcoming: true,
+    upcoming: false,
   },
 ];
 

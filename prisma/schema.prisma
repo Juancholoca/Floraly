@@ -188,6 +188,7 @@ model Usuario {
   cambiosDeEstado  HistorialEstadoPedido[]
   ordenesArmado    OrdenArmado[]
   movimientosStock MovimientoStock[]
+  pagosConfirmados Pago[]                 @relation("PagoConfirmador")
 
   @@map("usuarios")
 }
@@ -241,6 +242,7 @@ model Producto {
   requierePreparacion Boolean      @default(false)
   horasPreparacion    Int? // antes "dias_preparacion_horas"
   esPersonalizable    Boolean      @default(false)
+  costo               Decimal?     @db.Decimal(12, 2)
   activo              Boolean      @default(true)
 
   categoria       Categoria         @relation(fields: [categoriaId], references: [id])
@@ -436,13 +438,15 @@ model Pago {
   pedidoId           Int
   metodoPagoId       Int
   estado             EstadoPago @default(PENDIENTE)
-  fechaPago          DateTime   @default(now())
+  fechaPago          DateTime?
+  confirmadoPorId    Int?
   monto              Decimal    @db.Decimal(12, 2)
   referenciaPasarela String?
   comprobanteUrl     String?
 
-  pedido     Pedido     @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
-  metodoPago MetodoPago @relation(fields: [metodoPagoId], references: [id], onDelete: Restrict)
+  pedido        Pedido     @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
+  metodoPago    MetodoPago @relation(fields: [metodoPagoId], references: [id], onDelete: Restrict)
+  confirmadoPor Usuario?   @relation("PagoConfirmador", fields: [confirmadoPorId], references: [id], onDelete: Restrict)
 
   @@map("pagos")
 }

@@ -8,9 +8,11 @@ export async function GET() {
       id: producto.id,
       nombre: producto.nombre,
       descripcion: producto.descripcion,
-      precio: producto.precio.toString(),
+      precio: producto.precio,
+      categoriaId: producto.categoria.id,
       categoria: producto.categoria.nombre,
-      imagenPrincipal: producto.imagenes[0]?.url ?? null,
+      imagenPrincipal: producto.imagenPrincipal,
+      disponible: producto.disponible,
     }));
 
     return Response.json(respuesta);

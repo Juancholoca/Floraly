@@ -10,6 +10,7 @@ type AddToCartButtonProps = {
   name: string;
   imageUrl: string | null;
   price: string;
+  available: boolean;
 };
 
 export function AddToCartButton({
@@ -17,11 +18,16 @@ export function AddToCartButton({
   name,
   imageUrl,
   price,
+  available,
 }: AddToCartButtonProps) {
   const addItem = useCartStore((state) => state.addItem);
   const [added, setAdded] = useState(false);
 
   function handleAdd() {
+    if (!available) {
+      return;
+    }
+
     addItem({
       id,
       name,
@@ -35,9 +41,16 @@ export function AddToCartButton({
     <button
       type="button"
       onClick={handleAdd}
-      className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+      disabled={!available}
+      className={`mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+        !available
+          ? "cursor-not-allowed bg-[#B0A09A]"
+          : added
+            ? "bg-bark"
+            : "gold-btn-ref"
+      }`}
     >
-      {added ? "Agregado ✓" : "Agregar al carrito"}
+      {!available ? "Sin stock" : added ? "Agregado ✓" : "+ Agregar al carrito"}
     </button>
   );
 }

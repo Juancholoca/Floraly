@@ -4,6 +4,11 @@ const PUBLIC_CALLBACK_PATHS = new Set([
   "/registro",
   "/carrito",
   "/checkout",
+  "/admin",
+  "/admin/productos",
+  "/admin/categorias",
+  "/admin/pedidos",
+  "/admin/stock",
 ]);
 
 export function getSafeCallbackUrl(

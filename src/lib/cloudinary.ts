@@ -148,3 +148,15 @@ export async function resolveUploadedProductImageUrl(
     throw error;
   }
 }
+
+export async function uploadComprobante(file: Buffer): Promise<string> {
+  const credentials = getCloudinaryCredentials();
+  if (!credentials) throw new Error("Cloudinary is not configured.");
+  configureCloudinary(credentials);
+  const options = { folder: "floraly/comprobantes", public_id: randomUUID(), allowed_formats: ["jpg", "png", "webp"] };
+  return new Promise((resolve, reject) => {
+    cloudinary.uploader
+      .upload_stream(options, (error, result) => (result ? resolve(result.secure_url) : reject(error)))
+      .end(file);
+  });
+}

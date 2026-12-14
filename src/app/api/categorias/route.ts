@@ -1,17 +1,8 @@
-import { prisma } from "@/lib/prisma";
+import { getPublicCategories } from "@/lib/public-catalog";
 
 export async function GET() {
   try {
-    const categorias = await prisma.categoria.findMany({
-      where: { activa: true },
-      orderBy: { nombre: "asc" },
-      select: {
-        id: true,
-        nombre: true,
-        descripcion: true,
-      },
-    });
-
+    const categorias = await getPublicCategories();
     return Response.json(categorias);
   } catch {
     return Response.json(

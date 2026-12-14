@@ -12,11 +12,11 @@ export default async function LoginPage({
   const callbackUrl = getSafeCallbackUrl(params.callbackUrl);
 
   return (
-    <main className="min-h-screen bg-[#f7f8f4] px-4 py-10 text-slate-900 sm:px-8 sm:py-14">
-      <div className="mx-auto max-w-md rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm sm:p-8">
-        <Link href="/" className="text-sm font-semibold text-emerald-800">← Volver a Floraly</Link>
-        <h1 className="mt-5 text-3xl font-semibold tracking-tight">Ingresar</h1>
-        <p className="mt-2 text-sm text-slate-600">Iniciá sesión para continuar con tu cuenta.</p>
+    <main className="tienda-ref min-h-screen bg-cream px-4 py-10 text-bark sm:px-8 sm:py-14">
+      <div className="mx-auto max-w-md rounded-3xl border border-sand bg-[#FFF8F2] p-6 shadow-[0_4px_24px_rgba(44,24,16,0.08)] sm:p-8">
+        <Link href="/" className="text-xs font-semibold uppercase tracking-widest text-gold-dark transition hover:text-gold">← Volver a Floraly</Link>
+        <h1 className="mt-5 text-3xl font-bold italic tracking-tight">Ingresar</h1>
+        <p className="mt-2 text-sm text-cocoa">Iniciá sesión para continuar con tu cuenta.</p>
         <LoginForm callbackUrl={callbackUrl} />
       </div>
     </main>

@@ -2,8 +2,13 @@ import { spawnSync } from "node:child_process";
 import { delimiter, resolve } from "node:path";
 
 const unitTestFiles = [
+  "tests/unit/checkout-confirmation.test.ts",
+  "tests/unit/auth-links.test.ts",
   "tests/unit/safe-callback-url.test.ts",
   "tests/unit/checkout-validation.test.ts",
+  "tests/unit/direccion-validation.test.ts",
+  "tests/unit/catalog-filter.test.ts",
+  "tests/unit/stock-movimiento-validation.test.ts",
 ].map((file) => resolve(process.cwd(), file));
 
 const result = spawnSync(

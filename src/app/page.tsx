@@ -1,125 +1,147 @@
-import Image from "next/image";
 import { connection } from "next/server";
 
-import { AuthLinks } from "@/components/auth/auth-links";
-import { CartLink } from "@/components/layout/cart-link";
-import { AddToCartButton } from "@/components/productos/add-to-cart-button";
+import { FlorCerezo, DivisorOrnamento } from "@/components/layout/adornos";
+import { SiteHeader } from "@/components/layout/site-header";
+import { CatalogBrowser } from "@/components/productos/catalog-browser";
 import { auth } from "@/lib/auth";
-import { getPublicCatalog } from "@/lib/public-catalog";
-
-const formatPrice = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-});
+import { getDestacados } from "@/lib/destacados";
+import { getPublicCatalog, getPublicCategories } from "@/lib/public-catalog";
 
 export default async function Home() {
   await connection();
 
-  const [productos, session] = await Promise.all([
+  const destacados = await getDestacados();
+  const [productos, categorias, session] = await Promise.all([
     getPublicCatalog(),
+    getPublicCategories(),
     auth(),
   ]);
 
   return (
-    <main className="min-h-screen bg-[#f7f8f4] px-4 py-12 text-slate-900 sm:px-8">
-      <div className="mx-auto max-w-6xl">
-        <header className="rounded-3xl bg-emerald-900 px-6 py-10 text-white sm:px-10 sm:py-14">
-          <div className="flex items-start justify-between gap-4">
-            <p className="text-sm font-medium tracking-wide text-emerald-100">
-              Floraly · Villa Crespo
-            </p>
-            <div className="flex flex-wrap justify-end gap-2">
-              <CartLink />
-              <AuthLinks
-                authenticated={Boolean(session?.user)}
-                name={session?.user?.name}
-              />
+    <div className="tienda-ref min-h-screen bg-cream text-bark">
+      <SiteHeader
+        authenticated={Boolean(session?.user)}
+        name={session?.user?.name}
+        role={session?.user?.role}
+      />
+
+      <main>
+        <section className="relative flex min-h-[70vh] items-center overflow-hidden bg-gradient-to-br from-bark via-mocha to-bark">
+          <div className="absolute inset-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="https://images.unsplash.com/photo-1572454591674-2739f30d8c40?w=1600&h=1000&fit=crop&auto=format"
+              alt=""
+              className="h-full w-full object-cover"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(110deg, rgba(44,24,16,0.82) 0%, rgba(44,24,16,0.55) 55%, rgba(44,24,16,0.15) 100%)",
+              }}
+            />
+          </div>
+
+          <div className="petal-ref absolute right-12 top-16 opacity-30">
+            <FlorCerezo className="size-14" />
+          </div>
+          <div
+            className="petal-ref absolute right-36 top-32 opacity-20"
+            style={{ animationDelay: "1.5s" }}
+          >
+            <FlorCerezo className="size-8" />
+          </div>
+          <div
+            className="petal-ref absolute bottom-24 right-24 opacity-25"
+            style={{ animationDelay: "0.8s" }}
+          >
+            <FlorCerezo className="size-12" />
+          </div>
+
+          <div className="relative mx-auto w-full max-w-7xl px-6 py-20">
+            <div className="fade-up-ref max-w-xl">
+              <p className="mb-6 text-sm font-medium uppercase tracking-[0.4em] text-gold-light">
+                ✦ Floraly · Villa Crespo
+              </p>
+              <h1 className="text-5xl font-bold italic leading-tight text-cream md:text-7xl">
+                Flores para
+                <br />
+                <span className="text-gold-light">cada momento</span>
+              </h1>
+              <p className="mb-10 mt-6 text-base leading-relaxed text-[#C4B5AC] md:text-lg">
+                Ramos, plantas y arreglos preparados con dedicación.
+              </p>
+              <div className="flex flex-wrap gap-4">
+                <a
+                  href="#catalogo"
+                  className="gold-btn-ref rounded-full px-8 py-4 text-sm font-semibold uppercase tracking-widest"
+                >
+                  Explorar tienda
+                </a>
+                <a
+                  href="#contacto"
+                  className="rounded-full border border-gold-light/50 px-8 py-4 text-sm font-semibold uppercase tracking-widest text-gold-light transition-colors hover:bg-gold-light/10"
+                >
+                  Contacto
+                </a>
+              </div>
             </div>
           </div>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-            Flores para cada momento
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-emerald-50 sm:text-base">
-            Ramos, plantas y arreglos preparados con dedicación.
-          </p>
-        </header>
+        </section>
 
-        <section aria-labelledby="catalog-heading" className="mt-10">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="text-sm font-medium text-emerald-800">
+        <div className="mx-auto max-w-7xl px-6 pb-24">
+          {destacados.length > 0 && (
+            <section aria-labelledby="destacados-heading" className="pt-20">
+              <div className="mb-8 text-center">
+                <p className="mb-3 text-xs uppercase tracking-[0.4em] text-gold">
+                  Más amados
+                </p>
+                <h2
+                  id="destacados-heading"
+                  className="text-4xl text-bark md:text-5xl"
+                >
+                  Más vendidos
+                </h2>
+                <DivisorOrnamento />
+              </div>
+              <ul className="flex flex-wrap justify-center gap-3">
+                {destacados.map((p) => (
+                  <li key={p.id}>
+                    <a
+                      className="block rounded-full border border-sand bg-[#FFF8F2] px-6 py-3 text-sm font-semibold text-bark transition hover:border-gold hover:text-gold-dark"
+                      href={`/productos/${p.id}`}
+                    >
+                      {p.nombre}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section
+            id="catalogo"
+            aria-labelledby="catalog-heading"
+            className="scroll-mt-24 pt-20"
+          >
+            <div className="text-center">
+              <p className="mb-3 text-xs uppercase tracking-[0.4em] text-gold">
                 Selección Floraly
               </p>
               <h2
                 id="catalog-heading"
-                className="mt-1 text-2xl font-semibold tracking-tight"
+                className="text-4xl text-bark md:text-5xl"
               >
                 Nuestros productos
               </h2>
+              <DivisorOrnamento />
             </div>
-          </div>
 
-          {productos.length === 0 ? (
-            <p className="mt-6 rounded-2xl border border-dashed border-emerald-200 bg-white px-6 py-12 text-center text-sm text-slate-600">
-              Estamos preparando nuestro catálogo. Volvé pronto para descubrir
-              las novedades.
-            </p>
-          ) : (
-            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {productos.map((producto) => {
-                const imagen = producto.imagenes[0]?.url;
-
-                return (
-                  <article
-                    key={producto.id}
-                    className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm"
-                  >
-                    <div className="relative aspect-[4/3] bg-emerald-50">
-                      {imagen ? (
-                        <Image
-                          src={imagen}
-                          alt={producto.nombre}
-                          fill
-                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                          className="object-cover"
-                        />
-                      ) : (
-                        <div className="grid h-full place-items-center text-4xl text-emerald-700">
-                          <span aria-label="Sin imagen" role="img">
-                            ✿
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="p-5">
-                      <p className="text-xs font-medium uppercase tracking-wide text-emerald-800">
-                        {producto.categoria.nombre}
-                      </p>
-                      <h3 className="mt-1 text-lg font-semibold">
-                        {producto.nombre}
-                      </h3>
-                      {producto.descripcion ? (
-                        <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">
-                          {producto.descripcion}
-                        </p>
-                      ) : null}
-                      <p className="mt-4 text-base font-semibold text-slate-900">
-                        {formatPrice.format(Number(producto.precio))}
-                      </p>
-                      <AddToCartButton
-                        id={producto.id}
-                        name={producto.nombre}
-                        imageUrl={imagen ?? null}
-                        price={producto.precio.toString()}
-                      />
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      </div>
-    </main>
+            <CatalogBrowser productos={productos} categorias={categorias} />
+          </section>
+        </div>
+      </main>
+    </div>
   );
 }

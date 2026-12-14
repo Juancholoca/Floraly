@@ -1,1 +1,81 @@
 @import "tailwindcss";
+
+/* ===== Tema visual de la tienda (dorado / crema / rosa suave) ===== */
+@theme {
+  --color-gold: #C9A84C;
+  --color-gold-light: #E8D09A;
+  --color-gold-dark: #8F6A28;
+  --color-blush: #F2C4CE;
+  --color-blush-dark: #D9A0AE;
+  --color-cream: #FEFAF5;
+  --color-petal: #FDF0F3;
+  --color-bark: #2C1810;
+  --color-mocha: #4A2D20;
+  --color-cocoa: #8B6F65;
+  --color-sand: #E8D5C0;
+}
+
+/* Tipografías de la tienda pública (se cargan en layout.tsx) */
+.tienda-ref {
+  font-family: var(--font-raleway), system-ui, sans-serif;
+}
+.tienda-ref :is(h1, h2) {
+  font-family: var(--font-playfair), Georgia, serif;
+}
+.font-serif-ref {
+  font-family: var(--font-playfair), Georgia, serif;
+}
+.font-sans-ref {
+  font-family: var(--font-raleway), system-ui, sans-serif;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes petalFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.6; }
+  50% { transform: translateY(-18px) rotate(15deg); opacity: 1; }
+}
+
+.fade-up-ref { animation: fadeUp 0.7s ease both; }
+.petal-ref { animation: petalFloat 4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-up-ref,
+  .petal-ref {
+    animation: none;
+  }
+}
+
+.gold-btn-ref {
+  background: linear-gradient(135deg, #96702A, #AD8636, #96702A);
+  background-size: 200% 200%;
+  color: #fff;
+  transition: background-position 0.4s ease, box-shadow 0.3s ease, transform 0.2s ease;
+}
+.gold-btn-ref:hover {
+  background-position: 100% 0;
+  box-shadow: 0 4px 20px rgba(201, 168, 76, 0.4);
+  transform: translateY(-1px);
+}
+.gold-btn-ref:disabled {
+  background: #B0A09A;
+  box-shadow: none;
+  transform: none;
+}
+
+.product-card-ref {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.product-card-ref:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 40px rgba(44, 24, 16, 0.12);
+}
+.product-card-ref:hover .card-img-ref {
+  transform: scale(1.05);
+}
+.card-img-ref {
+  transition: transform 0.5s ease;
+}

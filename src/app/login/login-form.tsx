@@ -58,19 +58,19 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
         </p>
       ) : null}
       <div>
-        <label htmlFor="email" className="text-sm font-semibold text-slate-800">Email</label>
-        <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} className="mt-1.5 min-h-11 w-full rounded-xl border border-emerald-100 px-3.5 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" />
+        <label htmlFor="email" className="text-sm font-semibold text-bark">Email</label>
+        <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} className="mt-1.5 min-h-11 w-full rounded-xl border border-sand px-3.5 text-sm outline-none focus:border-gold focus:ring-2 focus:ring-gold/20" />
       </div>
       <div>
-        <label htmlFor="password" className="text-sm font-semibold text-slate-800">Contraseña</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required className="mt-1.5 min-h-11 w-full rounded-xl border border-emerald-100 px-3.5 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" />
+        <label htmlFor="password" className="text-sm font-semibold text-bark">Contraseña</label>
+        <input id="password" name="password" type="password" autoComplete="current-password" required className="mt-1.5 min-h-11 w-full rounded-xl border border-sand px-3.5 text-sm outline-none focus:border-gold focus:ring-2 focus:ring-gold/20" />
       </div>
-      <button type="submit" disabled={loading} className="min-h-11 w-full rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white disabled:opacity-60">
+      <button type="submit" disabled={loading} className="min-h-11 w-full rounded-full gold-btn-ref px-4 text-xs uppercase tracking-widest font-semibold text-white disabled:opacity-60">
         {loading ? "Ingresando…" : "Ingresar"}
       </button>
-      <p className="text-center text-sm text-slate-600">
+      <p className="text-center text-sm text-cocoa">
         ¿No tenés cuenta?{" "}
-        <Link href={registrationHref} className="font-semibold text-emerald-800 underline underline-offset-4">Registrate</Link>
+        <Link href={registrationHref} className="font-semibold text-gold-dark underline underline-offset-4">Registrate</Link>
       </p>
     </form>
   );

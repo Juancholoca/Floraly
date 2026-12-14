@@ -33,6 +33,7 @@ type ValidatedCheckoutProduct = {
 };
 
 export type ValidatedCheckoutData = {
+  tienePersonalizados: boolean;
   tipoEntrega: NormalizedCheckoutRequest["tipoEntrega"];
   direccionId: number | null;
   zonaEnvioId: number | null;
@@ -91,6 +92,7 @@ export async function validateCheckoutData(
       select: {
         id: true,
         precio: true,
+        esPersonalizable: true,
         stock: {
           select: { stockActual: true },
         },
@@ -237,6 +239,7 @@ export async function validateCheckoutData(
       subtotalCents,
       costoEnvioCents,
       totalCents,
+      tienePersonalizados: products.some((p) => p.esPersonalizable),
     },
   };
 }

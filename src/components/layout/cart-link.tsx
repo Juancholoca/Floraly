@@ -13,11 +13,23 @@ export function CartLink() {
     <Link
       href="/carrito"
       aria-label={`Ir al carrito, ${unitCount} ${unitCount === 1 ? "unidad" : "unidades"}`}
-      className="relative inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 px-4 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-2 text-bark transition hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
     >
-      <span aria-hidden="true">🛒</span>
-      <span>Carrito</span>
-      <span className="grid size-6 place-items-center rounded-full bg-white text-xs font-bold text-emerald-900">
+      <svg
+        className="size-6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z"
+        />
+      </svg>
+      <span className="absolute -right-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-gold text-xs font-bold text-white">
         {unitCount}
       </span>
     </Link>

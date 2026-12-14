@@ -39,7 +39,7 @@ Tienda web para una florería en Villa Crespo, Buenos Aires.
    npx prisma migrate deploy --config prisma7.config.ts
    ```
 
-   Generar el cliente y aplicar las migraciones son operaciones distintas. Este comando requiere que PostgreSQL esté disponible. Las migraciones crean la estructura y garantizan los roles mínimos `Administrador` y `Cliente`, sin duplicar roles existentes.
+   Generar el cliente y aplicar las migraciones son operaciones distintas. Este comando requiere que PostgreSQL esté disponible.    Las migraciones crean la estructura y garantizan los roles mínimos `Administrador` y `Cliente`, sin duplicar roles existentes. También inicializan los métodos de pago `Efectivo` y `Transferencia bancaria` como activos. El checkout registra el método elegido, pero no procesa pagos automáticamente.
 
 6. Si todavía no hay un usuario administrador, crealo:
 

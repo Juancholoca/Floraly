@@ -6,8 +6,10 @@ const navigation = [
   { label: "Inicio", href: "/admin" },
   { label: "Productos", href: "/admin/productos" },
   { label: "Categorías", href: "/admin/categorias" },
-  { label: "Pedidos", href: "/admin/pedidos", upcoming: true },
-  { label: "Stock", href: "/admin/stock", upcoming: true },
+  { label: "Pedidos", href: "/admin/pedidos" },
+  { label: "Ventas", href: "/admin/ventas" },
+  { label: "Reportes", href: "/admin/reportes" },
+  { label: "Stock", href: "/admin/stock", upcoming: false },
 ];
 
 export default function AdminLayout({

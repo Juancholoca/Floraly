@@ -1,6 +1,10 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
+import {
+  isDeliverySlotStart,
+  isValidCalendarDate,
+} from "@/lib/checkout-schedule";
 
 export const MAX_IDEMPOTENCY_KEY_LENGTH = 128;
 export const MAX_CHECKOUT_ITEMS = 100;
@@ -21,6 +25,8 @@ export type NormalizedCheckoutRequest = {
   direccionId: number | null;
   zonaEnvioId: number | null;
   metodoPagoId: number;
+  fechaProgramada: string;
+  franjaHoraria: string;
 };
 
 export type CheckoutValidationResult =
@@ -74,6 +80,8 @@ export function validateAndNormalizeCheckoutBody(
     "direccionId",
     "zonaEnvioId",
     "metodoPagoId",
+    "fechaProgramada",
+    "franjaHoraria",
   ]);
 
   if (Object.keys(body).some((field) => !allowedFields.has(field))) {
@@ -164,6 +172,16 @@ export function validateAndNormalizeCheckoutBody(
     };
   }
 
+  if (
+    !isValidCalendarDate(body.fechaProgramada) ||
+    !isDeliverySlotStart(body.franjaHoraria)
+  ) {
+    return {
+      success: false,
+      error: "Seleccioná una fecha y una franja horaria válidas.",
+    };
+  }
+
   if (!isValidId(body.metodoPagoId)) {
     return {
       success: false,
@@ -225,6 +243,8 @@ export function validateAndNormalizeCheckoutBody(
       direccionId,
       zonaEnvioId,
       metodoPagoId: body.metodoPagoId,
+      fechaProgramada: body.fechaProgramada,
+      franjaHoraria: body.franjaHoraria,
     },
   };
 }
@@ -260,6 +280,8 @@ function isNormalizedCheckoutRequest(
     "direccionId",
     "zonaEnvioId",
     "metodoPagoId",
+    "fechaProgramada",
+    "franjaHoraria",
   ]);
   if (Object.keys(value).some((field) => !allowedFields.has(field))) {
     return false;
@@ -271,7 +293,9 @@ function isNormalizedCheckoutRequest(
     value.productos.length > MAX_CHECKOUT_ITEMS ||
     (value.tipoEntrega !== "ENVIO" &&
       value.tipoEntrega !== "RETIRO_LOCAL") ||
-    !isValidId(value.metodoPagoId)
+    !isValidId(value.metodoPagoId) ||
+    !isValidCalendarDate(value.fechaProgramada) ||
+    !isDeliverySlotStart(value.franjaHoraria)
   ) {
     return false;
   }
@@ -320,6 +344,8 @@ export function calculateCheckoutRequestHash(request: unknown): string {
     direccionId: request.direccionId,
     zonaEnvioId: request.zonaEnvioId,
     metodoPagoId: request.metodoPagoId,
+    fechaProgramada: request.fechaProgramada,
+    franjaHoraria: request.franjaHoraria,
   };
 
   return createHash("sha256")

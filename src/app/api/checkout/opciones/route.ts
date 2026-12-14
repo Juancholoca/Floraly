@@ -26,6 +26,9 @@ export async function GET() {
           piso: true,
           depto: true,
           localidad: true,
+          referencia: true,
+          observaciones: true,
+          tipo: true,
         },
       }),
       prisma.zonaEnvio.findMany({

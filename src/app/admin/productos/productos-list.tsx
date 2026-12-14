@@ -47,6 +47,10 @@ export function ProductosList() {
   const [versionListado, setVersionListado] = useState(0);
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [mensajeExito, setMensajeExito] = useState("");
+  const [mensajeErrorOperacion, setMensajeErrorOperacion] = useState("");
+  const [productoEnCambioDeEstado, setProductoEnCambioDeEstado] = useState<
+    number | null
+  >(null);
   const [productoEnEdicion, setProductoEnEdicion] = useState<number | null>(
     null,
   );
@@ -99,6 +103,77 @@ export function ProductosList() {
     setVersionListado((version) => version + 1);
   }
 
+  async function handleToggleEstado(producto: ProductoListado) {
+    const activo = !producto.activo;
+    const confirmacion = activo
+      ? `¿Querés activar "${producto.nombre}" para que vuelva a aparecer en el catálogo?`
+      : `¿Querés desactivar "${producto.nombre}"? Dejará de aparecer en el catálogo, pero sus pedidos anteriores se conservarán.`;
+
+    if (
+      productoEnCambioDeEstado !== null ||
+      !window.confirm(confirmacion)
+    ) {
+      return;
+    }
+
+    setMensajeExito("");
+    setMensajeErrorOperacion("");
+    setProductoEnCambioDeEstado(producto.id);
+
+    try {
+      const response = await fetch(
+        `/api/admin/productos/${producto.id}/estado`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ activo }),
+        },
+      );
+      let result: unknown;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error("No se pudo leer la respuesta del servidor.");
+      }
+
+      if (!response.ok) {
+        const errorMessage =
+          isRecord(result) && typeof result.error === "string"
+            ? result.error
+            : "No se pudo cambiar el estado del producto.";
+        throw new Error(errorMessage);
+      }
+
+      const productoActualizado =
+        isRecord(result) && isRecord(result.producto)
+          ? result.producto
+          : null;
+      if (
+        productoActualizado?.id !== producto.id ||
+        productoActualizado.activo !== activo
+      ) {
+        throw new Error("El servidor no confirmó el cambio de estado.");
+      }
+
+      setProductos((actuales) =>
+        actuales.map((item) =>
+          item.id === producto.id ? { ...item, activo } : item,
+        ),
+      );
+      setMensajeExito(
+        `El producto se ${activo ? "activó" : "desactivó"} correctamente.`,
+      );
+    } catch (error) {
+      setMensajeErrorOperacion(
+        error instanceof Error
+          ? error.message
+          : "No se pudo cambiar el estado del producto.",
+      );
+    } finally {
+      setProductoEnCambioDeEstado(null);
+    }
+  }
+
   return (
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -117,6 +192,7 @@ export function ProductosList() {
           type="button"
           onClick={() => {
             setMensajeExito("");
+            setMensajeErrorOperacion("");
             setProductoEnEdicion(null);
             setMostrarFormulario((visible) => !visible);
           }}
@@ -133,6 +209,14 @@ export function ProductosList() {
           className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
         >
           {mensajeExito}
+        </p>
+      ) : null}
+      {mensajeErrorOperacion ? (
+        <p
+          role="alert"
+          className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-900"
+        >
+          {mensajeErrorOperacion}
         </p>
       ) : null}
 
@@ -234,17 +318,26 @@ export function ProductosList() {
                       <StockProducto stock={producto.stock} />
                     </DatoProducto>
                   </dl>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMostrarFormulario(false);
-                      setMensajeExito("");
-                      setProductoEnEdicion(producto.id);
-                    }}
-                    className="mt-4 min-h-10 rounded-xl border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-                  >
-                    Editar
-                  </button>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMostrarFormulario(false);
+                        setMensajeExito("");
+                        setMensajeErrorOperacion("");
+                        setProductoEnEdicion(producto.id);
+                      }}
+                      className="min-h-10 rounded-xl border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                    >
+                      Editar
+                    </button>
+                    <AccionEstadoProducto
+                      producto={producto}
+                      deshabilitado={productoEnCambioDeEstado !== null}
+                      procesando={productoEnCambioDeEstado === producto.id}
+                      onCambiar={handleToggleEstado}
+                    />
+                  </div>
                 </article>
               ))}
             </div>
@@ -309,17 +402,26 @@ export function ProductosList() {
                           <EstadoProducto activo={producto.activo} />
                         </td>
                         <td className="px-5 py-4">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMostrarFormulario(false);
-                              setMensajeExito("");
-                              setProductoEnEdicion(producto.id);
-                            }}
-                            className="min-h-10 rounded-xl border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-                          >
-                            Editar
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMostrarFormulario(false);
+                                setMensajeExito("");
+                                setMensajeErrorOperacion("");
+                                setProductoEnEdicion(producto.id);
+                              }}
+                              className="min-h-10 rounded-xl border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                            >
+                              Editar
+                            </button>
+                            <AccionEstadoProducto
+                              producto={producto}
+                              deshabilitado={productoEnCambioDeEstado !== null}
+                              procesando={productoEnCambioDeEstado === producto.id}
+                              onCambiar={handleToggleEstado}
+                            />
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -331,6 +433,40 @@ export function ProductosList() {
         )}
       </section>
     </div>
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function AccionEstadoProducto({
+  producto,
+  deshabilitado,
+  procesando,
+  onCambiar,
+}: {
+  producto: ProductoListado;
+  deshabilitado: boolean;
+  procesando: boolean;
+  onCambiar: (producto: ProductoListado) => void;
+}) {
+  const accion = producto.activo ? "Desactivar" : "Activar";
+
+  return (
+    <button
+      type="button"
+      aria-label={`${accion} ${producto.nombre}`}
+      disabled={deshabilitado}
+      onClick={() => onCambiar(producto)}
+      className={`min-h-10 rounded-xl border px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
+        producto.activo
+          ? "border-rose-200 text-rose-800 hover:bg-rose-50 focus-visible:outline-rose-700"
+          : "border-emerald-200 text-emerald-900 hover:bg-emerald-50 focus-visible:outline-emerald-700"
+      }`}
+    >
+      {procesando ? "Guardando…" : accion}
+    </button>
   );
 }
 

@@ -10,6 +10,10 @@ import {
   validateIdempotencyKey,
 } from "@/lib/checkout-validation";
 import { validateCheckoutData } from "@/lib/checkout-data";
+import {
+  DAILY_ORDER_LIMIT,
+  validateDeliverySchedule,
+} from "@/lib/checkout-schedule";
 import { prisma } from "@/lib/prisma";
 
 const MAX_TRANSACTION_ATTEMPTS = 3;
@@ -20,6 +24,7 @@ type OrderResponseData = {
   estado: EstadoPedido;
   total: Prisma.Decimal;
   fechaPedido: Date;
+  fechaEntregaProgramada: Date | null;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -63,6 +68,8 @@ function orderResponse(
         estado: order.estado,
         total: order.total.toString(),
         fechaPedido: order.fechaPedido.toISOString(),
+        fechaEntregaProgramada:
+          order.fechaEntregaProgramada?.toISOString() ?? null,
       },
       reutilizado: status === 200,
     },
@@ -105,6 +112,7 @@ async function findIdempotentOrder(
       estado: true,
       total: true,
       fechaPedido: true,
+      fechaEntregaProgramada: true,
       solicitudHash: true,
     },
   });
@@ -143,7 +151,20 @@ export async function POST(request: Request) {
 
     const normalized = validateAndNormalizeCheckoutBody(body);
     if (!normalized.success) {
+      if (
+        normalized.error ===
+        "Seleccioná una fecha y una franja horaria válidas."
+      ) {
+        return validationError(400, normalized.error, "AGENDA_INVALIDA");
+      }
       return Response.json({ error: normalized.error }, { status: 400 });
+    }
+
+    if (normalized.data.tipoEntrega === "ENVIO") {
+      return Response.json(
+        { error: "Los envíos se coordinan por WhatsApp." },
+        { status: 409 },
+      );
     }
 
     const idempotencyKey = validateIdempotencyKey(
@@ -194,11 +215,48 @@ export async function POST(request: Request) {
               } as const;
             }
 
+            const schedule = validateDeliverySchedule(
+              normalized.data.fechaProgramada,
+              normalized.data.franjaHoraria,
+              normalized.data.tipoEntrega,
+              new Date(),
+              validated.data.tienePersonalizados,
+            );
+            if (!schedule.success) {
+              return {
+                response: validationError(
+                  schedule.status,
+                  schedule.error,
+                  schedule.code,
+                ),
+              } as const;
+            }
+
+            const pedidosProgramados = await tx.pedido.count({
+              where: {
+                fechaEntregaProgramada: {
+                  gte: schedule.inicioDelDia,
+                  lt: schedule.inicioDelDiaSiguiente,
+                },
+                estado: { not: EstadoPedido.CANCELADO },
+              },
+            });
+            if (pedidosProgramados >= DAILY_ORDER_LIMIT) {
+              return {
+                response: validationError(
+                  409,
+                  "La fecha seleccionada ya alcanzó el límite de pedidos. Elegí otra fecha.",
+                  "CAPACIDAD_DIARIA_AGOTADA",
+                ),
+              } as const;
+            }
+
             const data = validated.data;
             const pedido = await tx.pedido.create({
               data: {
                 usuarioId,
                 tipoEntrega: data.tipoEntrega,
+                fechaEntregaProgramada: schedule.fechaEntregaProgramada,
                 direccionId: data.direccionId,
                 zonaEnvioId: data.zonaEnvioId,
                 zonaEnvioNombre: data.zonaEnvioNombre,
@@ -213,6 +271,7 @@ export async function POST(request: Request) {
                 estado: true,
                 total: true,
                 fechaPedido: true,
+                fechaEntregaProgramada: true,
               },
             });
 
@@ -268,13 +327,50 @@ export async function POST(request: Request) {
             continue;
           }
 
-          return (
-            (await findIdempotentOrder(
-              prisma,
-              usuarioId,
-              idempotencyKey.data,
-              solicitudHash,
-            )) ?? internalError()
+          const existingAfterConflict = await findIdempotentOrder(
+            prisma,
+            usuarioId,
+            idempotencyKey.data,
+            solicitudHash,
+          );
+          if (existingAfterConflict) {
+            return existingAfterConflict;
+          }
+
+          const schedule = validateDeliverySchedule(
+            normalized.data.fechaProgramada,
+            normalized.data.franjaHoraria,
+            normalized.data.tipoEntrega,
+          );
+          if (!schedule.success) {
+            return validationError(
+              schedule.status,
+              schedule.error,
+              schedule.code,
+            );
+          }
+
+          const pedidosProgramados = await prisma.pedido.count({
+            where: {
+              fechaEntregaProgramada: {
+                gte: schedule.inicioDelDia,
+                lt: schedule.inicioDelDiaSiguiente,
+              },
+              estado: { not: EstadoPedido.CANCELADO },
+            },
+          });
+          if (pedidosProgramados >= DAILY_ORDER_LIMIT) {
+            return validationError(
+              409,
+              "La fecha seleccionada ya alcanzó el límite de pedidos. Elegí otra fecha.",
+              "CAPACIDAD_DIARIA_AGOTADA",
+            );
+          }
+
+          return validationError(
+            409,
+            "Hubo una compra simultánea en esa fecha. Revisá la disponibilidad e intentá nuevamente.",
+            "CONFLICTO_CAPACIDAD",
           );
         }
 

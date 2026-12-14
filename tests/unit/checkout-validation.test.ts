@@ -11,6 +11,14 @@ import {
   multiplyCentsByQuantity,
   validateAndNormalizeCheckoutBody,
 } from "../../src/lib/checkout-validation";
+import {
+  CHECKOUT_TIME_ZONE,
+  DELIVERY_SLOTS,
+  getArgentinaCalendarDate,
+  getArgentinaDayRange,
+  formatScheduledDelivery,
+  validateDeliverySchedule,
+} from "../../src/lib/checkout-schedule";
 
 function envioBody(overrides: Record<string, unknown> = {}) {
   return {
@@ -22,6 +30,8 @@ function envioBody(overrides: Record<string, unknown> = {}) {
     direccionId: 12,
     zonaEnvioId: 4,
     metodoPagoId: 2,
+    fechaProgramada: "2098-01-15",
+    franjaHoraria: "10:00",
     ...overrides,
   };
 }
@@ -32,6 +42,17 @@ function normalizedRequest(body: unknown) {
     throw new Error(result.error);
   }
   return result.data;
+}
+
+function retiroBody(overrides: Record<string, unknown> = {}) {
+  return {
+    productos: [{ productoId: 3, cantidad: 1 }],
+    tipoEntrega: "RETIRO_LOCAL",
+    metodoPagoId: 2,
+    fechaProgramada: "2098-01-15",
+    franjaHoraria: "10:00",
+    ...overrides,
+  };
 }
 
 test("validates checkout objects and rejects unknown fields", async (t) => {
@@ -51,6 +72,21 @@ test("validates checkout objects and rejects unknown fields", async (t) => {
         envioBody({
           productos: [{ productoId: 3, cantidad: 1, precio: "1.00" }],
         }),
+      ).success,
+      false,
+    );
+  });
+
+  await t.test("requires a real date and an allowed delivery slot", () => {
+    assert.equal(
+      validateAndNormalizeCheckoutBody(
+        envioBody({ fechaProgramada: "2098-02-30" }),
+      ).success,
+      false,
+    );
+    assert.equal(
+      validateAndNormalizeCheckoutBody(
+        envioBody({ franjaHoraria: "09:00-11:00" }),
       ).success,
       false,
     );
@@ -152,18 +188,11 @@ test("normalizes shipping and local pickup requests", async (t) => {
 
   await t.test("normalizes omitted or null pickup selections to null", () => {
     const products = [{ productoId: 3, cantidad: 1 }];
-    const omitted = normalizedRequest({
-      productos: products,
-      tipoEntrega: "RETIRO_LOCAL",
-      metodoPagoId: 2,
-    });
-    const explicitNulls = normalizedRequest({
-      productos: products,
-      tipoEntrega: "RETIRO_LOCAL",
+    const omitted = normalizedRequest(retiroBody({ productos: products }));
+    const explicitNulls = normalizedRequest(retiroBody({
       direccionId: null,
       zonaEnvioId: null,
-      metodoPagoId: 2,
-    });
+    }));
 
     assert.equal(omitted.direccionId, null);
     assert.equal(omitted.zonaEnvioId, null);
@@ -173,23 +202,13 @@ test("normalizes shipping and local pickup requests", async (t) => {
   await t.test("rejects address or zone for local pickup", () => {
     assert.equal(
       validateAndNormalizeCheckoutBody(
-        {
-          productos: [{ productoId: 3, cantidad: 1 }],
-          tipoEntrega: "RETIRO_LOCAL",
-          direccionId: 12,
-          metodoPagoId: 2,
-        },
+        retiroBody({ direccionId: 12 }),
       ).success,
       false,
     );
     assert.equal(
       validateAndNormalizeCheckoutBody(
-        {
-          productos: [{ productoId: 3, cantidad: 1 }],
-          tipoEntrega: "RETIRO_LOCAL",
-          zonaEnvioId: 4,
-          metodoPagoId: 2,
-        },
+        retiroBody({ zonaEnvioId: 4 }),
       ).success,
       false,
     );
@@ -246,19 +265,102 @@ test("changes the request hash when any relevant field changes", () => {
         ],
       }),
     ),
-    normalizedRequest({
+    normalizedRequest(retiroBody({
       productos: [{ productoId: 8, cantidad: 2 }, { productoId: 3, cantidad: 1 }],
-      tipoEntrega: "RETIRO_LOCAL",
-      metodoPagoId: 2,
-    }),
+    })),
     normalizedRequest(envioBody({ direccionId: 13 })),
     normalizedRequest(envioBody({ zonaEnvioId: 5 })),
     normalizedRequest(envioBody({ metodoPagoId: 6 })),
+    normalizedRequest(envioBody({ fechaProgramada: "2098-01-16" })),
+    normalizedRequest(envioBody({ franjaHoraria: "12:00" })),
   ];
 
   for (const request of changedRequests) {
     assert.notEqual(calculateCheckoutRequestHash(request), originalHash);
   }
+});
+
+test("validates delivery slots, lead times, past dates, and Argentina time", () => {
+  assert.deepEqual(
+    DELIVERY_SLOTS.map((slot) => slot.label),
+    [
+      "10:00–12:00",
+      "12:00–14:00",
+      "14:00–16:00",
+      "16:00–18:00",
+      "18:00–20:00",
+    ],
+  );
+  assert.equal(CHECKOUT_TIME_ZONE, "America/Argentina/Buenos_Aires");
+  assert.equal(
+    getArgentinaCalendarDate(new Date("2026-07-13T02:59:00.000Z")),
+    "2026-07-12",
+  );
+  assert.equal(
+    getArgentinaCalendarDate(new Date("2026-07-13T03:00:00.000Z")),
+    "2026-07-13",
+  );
+
+  const dayStart = getArgentinaDayRange("2026-07-13").inicioDelDia;
+  assert.equal(dayStart.toISOString(), "2026-07-13T03:00:00.000Z");
+  assert.equal(
+    validateDeliverySchedule("2026-07-13", "10:00", "RETIRO_LOCAL").success,
+    false,
+  );
+  assert.equal(
+    validateDeliverySchedule(
+      "2026-07-13",
+      "10:00",
+      "RETIRO_LOCAL",
+      new Date("2026-07-13T13:00:00.000Z"),
+    ).success,
+    true,
+  );
+  assert.equal(
+    validateDeliverySchedule(
+      "2026-07-13",
+      "10:00",
+      "RETIRO_LOCAL",
+      new Date("2026-07-13T15:00:00.000Z"),
+    ).success,
+    false,
+  );
+  assert.match(
+    formatScheduledDelivery("2026-07-13T13:00:00.000Z"),
+    /10:00–12:00/,
+  );
+  assert.equal(
+    validateDeliverySchedule(
+      "2026-07-11",
+      "10:00",
+      "RETIRO_LOCAL",
+      new Date("2026-07-13T02:59:00.000Z"),
+    ).success,
+    false,
+  );
+
+  const shippingStart = new Date(dayStart.getTime() + 10 * 60 * 60 * 1000);
+  const exactlyTwentyFourHoursBefore = new Date(
+    shippingStart.getTime() - 24 * 60 * 60 * 1000,
+  );
+  assert.equal(
+    validateDeliverySchedule(
+      "2026-07-13",
+      "10:00",
+      "ENVIO",
+      exactlyTwentyFourHoursBefore,
+    ).success,
+    false,
+  );
+  assert.equal(
+    validateDeliverySchedule(
+      "2026-07-13",
+      "10:00",
+      "ENVIO",
+      new Date(exactlyTwentyFourHoursBefore.getTime() - 1),
+    ).success,
+    true,
+  );
 });
 
 test("calculates decimal amounts exactly in integer cents", () => {
