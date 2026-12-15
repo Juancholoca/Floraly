@@ -1,3 +1,4 @@
+import { PedidoExtras } from "@/components/pedido-extras";
 import { ComprobanteForm } from "./comprobante-form";
 import { verificarCliente } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
@@ -26,6 +27,7 @@ export default async function PedidoPage({ params }: PedidoPageProps) {
   return (
     <>
       <PedidoDetail pedidoId={id} />
+      <PedidoExtras pedidoId={id} />
       {pago && <ComprobanteForm pedidoId={id} enviado={Boolean(pago.comprobanteUrl)} />}
     </>
   );

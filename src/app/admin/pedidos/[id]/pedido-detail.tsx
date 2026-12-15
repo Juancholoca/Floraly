@@ -1,5 +1,6 @@
 "use client";
 
+import { PedidoExtras } from "@/components/pedido-extras";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -367,6 +368,8 @@ export function PedidoDetail({ pedidoId }: { pedidoId: string }) {
               ))}
             </div>
           </section>
+
+          <PedidoExtras pedidoId={pedido.id} admin />
 
           <div className="mt-6 grid gap-5 lg:grid-cols-2">
             <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">

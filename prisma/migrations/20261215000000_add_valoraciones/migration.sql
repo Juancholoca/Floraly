@@ -1,0 +1,9 @@
+CREATE TABLE "valoraciones" (
+  "id" SERIAL PRIMARY KEY,
+  "pedidoId" INTEGER NOT NULL UNIQUE REFERENCES "pedidos"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "general" INTEGER NOT NULL,
+  "producto" INTEGER NOT NULL,
+  "entrega" INTEGER NOT NULL,
+  "comentario" TEXT,
+  "fecha" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

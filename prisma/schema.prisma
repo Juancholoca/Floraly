@@ -339,6 +339,19 @@ model MovimientoStock {
 //  al crear el pedido. No hay tablas de carrito.)
 // ---------------------------------------------------------------------
 
+model Valoracion {
+  id         Int      @id @default(autoincrement())
+  pedidoId   Int      @unique
+  general    Int
+  producto   Int
+  entrega    Int
+  comentario String?
+  fecha      DateTime @default(now())
+  pedido     Pedido   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+
+  @@map("valoraciones")
+}
+
 model Pedido {
   id                     Int          @id @default(autoincrement())
   usuarioId              Int
@@ -362,6 +375,7 @@ model Pedido {
   detalles         PedidoDetalle[]
   historial        HistorialEstadoPedido[]
   pagos            Pago[]
+  valoracion       Valoracion?
   factura          Factura?
   movimientosStock MovimientoStock[]
 
