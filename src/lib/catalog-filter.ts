@@ -12,6 +12,7 @@ export type PublicCatalogProduct = {
   categoria: Pick<PublicCategory, "id" | "nombre">;
   imagenPrincipal: string | null;
   disponible: boolean;
+  stockDisponible: number;
 };
 
 export function filterCatalogProducts(

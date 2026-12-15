@@ -1275,7 +1275,7 @@ export default function CheckoutPage() {
                 <div key={item.id} className="flex gap-3">
                   <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-petal">
                     {item.imageUrl ? (
-                      <Image src={item.imageUrl} alt={item.name} fill sizes="56px" className="object-cover" />
+                      <Image src={item.imageUrl} alt={item.name} fill sizes="56px" className="object-contain p-0.5" />
                     ) : (
                       <span className="grid h-full place-items-center text-lg text-gold-dark">✿</span>
                     )}

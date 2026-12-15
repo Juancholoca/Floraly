@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { FlorCerezo } from "@/components/layout/adornos";
 import { AddToCartButton } from "@/components/productos/add-to-cart-button";
 import { decimalToCents, formatCents } from "@/lib/format-currency";
 import { getPublicProduct } from "@/lib/public-catalog";
@@ -24,16 +23,16 @@ export default async function ProductoPage({ params }: ProductoPageProps) {
   }
 
   return (
-    <main className="tienda-ref min-h-screen bg-cream px-4 py-8 text-bark sm:px-8 sm:py-12">
+    <main className="min-h-screen bg-cream px-4 py-8 text-bark sm:px-8 sm:py-12">
       <div className="mx-auto max-w-5xl">
         <Link
           href="/"
-          className="text-xs font-semibold uppercase tracking-widest text-gold-dark underline decoration-gold/40 underline-offset-4 transition hover:text-gold"
+          className="text-sm font-semibold text-gold-dark underline underline-offset-4"
         >
-          ← Volver al catálogo
+          Volver al catálogo
         </Link>
 
-        <article className="mt-6 grid overflow-hidden rounded-3xl border border-sand bg-[#FFF8F2] shadow-[0_4px_24px_rgba(44,24,16,0.08)] md:grid-cols-2">
+        <article className="mt-6 grid overflow-hidden rounded-3xl border border-sand bg-white shadow-sm md:grid-cols-2">
           <div className="relative aspect-square bg-petal md:aspect-auto md:min-h-[28rem]">
             {producto.imagenPrincipal ? (
               <Image
@@ -41,11 +40,11 @@ export default async function ProductoPage({ params }: ProductoPageProps) {
                 alt={producto.nombre}
                 fill
                 sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover"
+                className="object-contain p-2"
                 priority
               />
             ) : (
-              <div className="grid h-full min-h-72 place-items-center text-6xl text-blush-dark">
+              <div className="grid h-full min-h-72 place-items-center text-6xl text-gold">
                 <span aria-label="Sin imagen" role="img">
                   ✿
                 </span>
@@ -53,12 +52,11 @@ export default async function ProductoPage({ params }: ProductoPageProps) {
             )}
           </div>
 
-          <div className="relative p-6 sm:p-8 lg:p-10">
-            <FlorCerezo className="absolute right-5 top-5 size-10 opacity-30" />
-            <p className="text-xs uppercase tracking-[0.3em] text-gold">
+          <div className="p-6 sm:p-8 lg:p-10">
+            <p className="text-sm font-medium uppercase tracking-wide text-gold-dark">
               {producto.categoria.nombre}
             </p>
-            <h1 className="mt-3 text-3xl font-bold italic tracking-tight text-bark sm:text-4xl">
+            <h1 className="font-serif-ref mt-2 text-3xl font-semibold tracking-tight">
               {producto.nombre}
             </h1>
             {producto.descripcion ? (
@@ -67,7 +65,7 @@ export default async function ProductoPage({ params }: ProductoPageProps) {
               </p>
             ) : null}
 
-            <p className="mt-6 text-3xl font-bold text-gold">
+            <p className="mt-6 text-2xl font-semibold text-bark">
               {formatCents(decimalToCents(producto.precio))}
             </p>
             <p
@@ -85,6 +83,7 @@ export default async function ProductoPage({ params }: ProductoPageProps) {
               imageUrl={producto.imagenPrincipal}
               price={producto.precio}
               available={producto.disponible}
+              stockDisponible={producto.stockDisponible}
             />
           </div>
         </article>

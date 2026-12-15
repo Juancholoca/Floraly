@@ -42,6 +42,7 @@ function toPublicProduct(producto: PublicProductRecord): PublicCatalogProduct {
     imagenPrincipal: producto.imagenes[0]?.url ?? null,
     disponible:
       producto.stock !== null && producto.stock.stockActual > 0,
+    stockDisponible: producto.stock?.stockActual ?? 0,
   };
 }
 

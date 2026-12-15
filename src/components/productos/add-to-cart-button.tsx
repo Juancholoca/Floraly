@@ -11,6 +11,7 @@ type AddToCartButtonProps = {
   imageUrl: string | null;
   price: string;
   available: boolean;
+  stockDisponible: number;
 };
 
 export function AddToCartButton({
@@ -19,12 +20,17 @@ export function AddToCartButton({
   imageUrl,
   price,
   available,
+  stockDisponible,
 }: AddToCartButtonProps) {
   const addItem = useCartStore((state) => state.addItem);
+  const quantityInCart = useCartStore(
+    (state) => state.items.find((item) => item.id === id)?.quantity ?? 0,
+  );
+  const limitReached = available && quantityInCart >= stockDisponible;
   const [added, setAdded] = useState(false);
 
   function handleAdd() {
-    if (!available) {
+    if (!available || limitReached) {
       return;
     }
 
@@ -33,6 +39,7 @@ export function AddToCartButton({
       name,
       imageUrl,
       priceCents: decimalToCents(price),
+      maxQuantity: stockDisponible,
     });
     setAdded(true);
   }
@@ -41,16 +48,20 @@ export function AddToCartButton({
     <button
       type="button"
       onClick={handleAdd}
-      disabled={!available}
-      className={`mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
-        !available
-          ? "cursor-not-allowed bg-[#B0A09A]"
-          : added
-            ? "bg-bark"
-            : "gold-btn-ref"
+      disabled={!available || limitReached}
+      className={`mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+        available && !limitReached
+          ? "bg-bark hover:bg-mocha"
+          : "cursor-not-allowed bg-cocoa/60"
       }`}
     >
-      {!available ? "Sin stock" : added ? "Agregado ✓" : "+ Agregar al carrito"}
+      {!available
+        ? "Sin stock"
+        : limitReached
+          ? `Máximo disponible (${stockDisponible})`
+          : added
+            ? "Agregado ✓"
+            : "Agregar al carrito"}
     </button>
   );
 }

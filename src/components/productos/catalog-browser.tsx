@@ -17,11 +17,6 @@ type CatalogBrowserProps = {
   categorias: PublicCategory[];
 };
 
-const chipBase =
-  "min-h-10 rounded-full border px-5 text-xs font-semibold uppercase tracking-widest transition";
-const chipActive = "border-gold bg-gold text-white";
-const chipIdle = "border-sand text-bark hover:border-gold hover:text-gold-dark";
-
 export function CatalogBrowser({
   productos,
   categorias,
@@ -38,11 +33,11 @@ export function CatalogBrowser({
 
   return (
     <>
-      <div className="mx-auto mt-10 grid max-w-3xl gap-5 rounded-2xl border border-sand bg-[#FFF8F2] p-5 sm:p-6">
+      <div className="mt-6 grid gap-5 rounded-2xl border border-sand bg-white p-5 sm:p-6">
         <div>
           <label
             htmlFor="catalog-search"
-            className="text-xs font-semibold uppercase tracking-widest text-cocoa"
+            className="text-sm font-semibold text-bark"
           >
             Buscar productos
           </label>
@@ -52,12 +47,12 @@ export function CatalogBrowser({
             value={busqueda}
             onChange={(event) => setBusqueda(event.target.value)}
             placeholder="Por ejemplo, rosas"
-            className="mt-2 min-h-11 w-full rounded-full border border-sand bg-white px-5 text-sm text-bark outline-none placeholder:text-[#B0A09A] focus:border-gold focus:ring-2 focus:ring-gold/20"
+            className="mt-2 min-h-11 w-full rounded-xl border border-sand px-4 text-sm outline-none focus:border-gold focus:ring-2 focus:ring-gold-light"
           />
         </div>
 
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-cocoa">
+          <h3 className="text-sm font-semibold text-bark">
             Categorías
           </h3>
           <div
@@ -69,8 +64,10 @@ export function CatalogBrowser({
               type="button"
               aria-pressed={categoriaSeleccionada === null}
               onClick={() => setCategoriaSeleccionada(null)}
-              className={`${chipBase} ${
-                categoriaSeleccionada === null ? chipActive : chipIdle
+              className={`min-h-10 rounded-full border px-4 text-sm font-medium transition ${
+                categoriaSeleccionada === null
+                  ? "border-bark bg-bark text-white"
+                  : "border-sand text-bark hover:bg-petal"
               }`}
             >
               Todas
@@ -81,10 +78,10 @@ export function CatalogBrowser({
                 type="button"
                 aria-pressed={categoriaSeleccionada === categoria.id}
                 onClick={() => setCategoriaSeleccionada(categoria.id)}
-                className={`${chipBase} ${
+                className={`min-h-10 rounded-full border px-4 text-sm font-medium transition ${
                   categoriaSeleccionada === categoria.id
-                    ? chipActive
-                    : chipIdle
+                    ? "border-bark bg-bark text-white"
+                    : "border-sand text-bark hover:bg-petal"
                 }`}
               >
                 {categoria.nombre}
@@ -95,12 +92,12 @@ export function CatalogBrowser({
       </div>
 
       {productos.length === 0 ? (
-        <p className="mt-8 rounded-2xl border border-dashed border-sand bg-[#FFF8F2] px-6 py-12 text-center text-sm text-cocoa">
+        <p className="mt-6 rounded-2xl border border-dashed border-sand bg-white px-6 py-12 text-center text-sm text-cocoa">
           Estamos preparando nuestro catálogo. Volvé pronto para descubrir las
           novedades.
         </p>
       ) : productosFiltrados.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-dashed border-sand bg-[#FFF8F2] px-6 py-12 text-center">
+        <div className="mt-6 rounded-2xl border border-dashed border-sand bg-white px-6 py-12 text-center">
           <p className="text-sm text-cocoa">
             No encontramos productos que coincidan con esos filtros.
           </p>
@@ -110,54 +107,49 @@ export function CatalogBrowser({
               setBusqueda("");
               setCategoriaSeleccionada(null);
             }}
-            className="gold-btn-ref mt-4 min-h-11 rounded-full px-6 text-xs font-semibold uppercase tracking-widest"
+            className="mt-4 min-h-11 rounded-xl bg-bark px-5 text-sm font-semibold text-white"
           >
             Limpiar búsqueda y filtros
           </button>
         </div>
       ) : (
-        <div className="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {productosFiltrados.map((producto) => (
             <article
               key={producto.id}
-              className="product-card-ref overflow-hidden rounded-2xl border border-sand bg-[#FFF8F2]"
+              className="product-card-ref overflow-hidden rounded-2xl border border-sand bg-white shadow-sm"
             >
               <Link
                 href={`/productos/${producto.id}`}
                 aria-label={`Ver detalle de ${producto.nombre}`}
-                className="block overflow-hidden"
+                className="block"
               >
-                <div className="relative aspect-[3/4] bg-petal">
+                <div className="relative aspect-[4/3] bg-petal">
                   {producto.imagenPrincipal ? (
                     <Image
                       src={producto.imagenPrincipal}
                       alt={producto.nombre}
                       fill
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      className="card-img-ref object-cover"
+                      className="card-img-ref object-contain p-2"
                     />
                   ) : (
-                    <div className="grid h-full place-items-center text-4xl text-blush-dark">
+                    <div className="grid h-full place-items-center text-4xl text-gold">
                       <span aria-label="Sin imagen" role="img">
                         ✿
                       </span>
                     </div>
                   )}
-                  {!producto.disponible ? (
-                    <span className="absolute right-3 top-3 rounded-full bg-blush px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-bark">
-                      Sin stock
-                    </span>
-                  ) : null}
                 </div>
               </Link>
               <div className="p-5">
-                <p className="text-xs uppercase tracking-widest text-cocoa">
+                <p className="text-xs font-medium uppercase tracking-wide text-gold-dark">
                   {producto.categoria.nombre}
                 </p>
-                <h3 className="font-serif-ref mt-1 text-lg font-semibold text-bark">
+                <h3 className="font-serif-ref mt-1 text-lg font-semibold">
                   <Link
                     href={`/productos/${producto.id}`}
-                    className="transition-colors hover:text-gold-dark"
+                    className="hover:text-gold-dark"
                   >
                     {producto.nombre}
                   </Link>
@@ -167,7 +159,7 @@ export function CatalogBrowser({
                     {producto.descripcion}
                   </p>
                 ) : null}
-                <p className="mt-4 text-lg font-bold text-gold">
+                <p className="mt-4 text-base font-semibold text-bark">
                   {formatCents(decimalToCents(producto.precio))}
                 </p>
                 <p
@@ -183,6 +175,7 @@ export function CatalogBrowser({
                   imageUrl={producto.imagenPrincipal}
                   price={producto.precio}
                   available={producto.disponible}
+                  stockDisponible={producto.stockDisponible}
                 />
               </div>
             </article>

@@ -19,18 +19,18 @@ export default function CartPage() {
   const totalCents = getCartTotalCents(items);
 
   return (
-    <main className="tienda-ref min-h-screen bg-cream px-4 py-8 text-bark sm:px-8 sm:py-12">
+    <main className="min-h-screen bg-cream px-4 py-8 text-bark sm:px-8 sm:py-12">
       <div className="mx-auto max-w-5xl">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-gold">Tu selección</p>
+            <p className="text-sm font-medium text-gold-dark">Tu selección</p>
             <h1 className="mt-1 text-3xl font-semibold tracking-tight">
               Carrito
             </h1>
           </div>
           <Link
             href="/"
-            className="text-sm font-semibold text-gold-dark underline decoration-gold/40 underline-offset-4"
+            className="text-sm font-semibold text-gold-dark underline decoration-gold-light underline-offset-4"
           >
             Seguir comprando
           </Link>
@@ -52,7 +52,7 @@ export default function CartPage() {
             </p>
             <Link
               href="/"
-              className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full gold-btn-ref px-5 text-xs uppercase tracking-widest font-semibold text-white"
+              className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-bark px-5 text-sm font-semibold text-white"
             >
               Ver productos
             </Link>
@@ -72,10 +72,10 @@ export default function CartPage() {
                         alt={item.name}
                         fill
                         sizes="112px"
-                        className="object-cover"
+                        className="object-contain p-2"
                       />
                     ) : (
-                      <div className="grid h-full place-items-center text-3xl text-gold-dark">
+                      <div className="grid h-full place-items-center text-3xl text-gold">
                         <span aria-label="Sin imagen" role="img">✿</span>
                       </div>
                     )}
@@ -105,15 +105,21 @@ export default function CartPage() {
                       <button
                         type="button"
                         onClick={() => increase(item.id)}
+                        disabled={item.quantity >= item.maxQuantity}
                         aria-label={`Aumentar cantidad de ${item.name}`}
-                        className="grid size-10 place-items-center rounded-lg border border-sand text-lg font-semibold text-bark"
+                        className="grid size-10 place-items-center rounded-lg border border-sand text-lg font-semibold text-bark disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         +
                       </button>
                     </div>
+                    {item.quantity >= item.maxQuantity ? (
+                      <p className="mt-2 text-xs text-amber-700">
+                        Máximo disponible: {item.maxQuantity}
+                      </p>
+                    ) : null}
                   </div>
 
-                  <div className="col-span-2 flex items-end justify-between gap-4 border-t border-sand/60 pt-3 sm:col-span-1 sm:block sm:border-0 sm:pt-0 sm:text-right">
+                  <div className="col-span-2 flex items-end justify-between gap-4 border-t border-sand pt-3 sm:col-span-1 sm:block sm:border-0 sm:pt-0 sm:text-right">
                     <div>
                       <p className="text-xs text-cocoa">Subtotal</p>
                       <p className="mt-1 font-semibold text-bark">
@@ -149,7 +155,7 @@ export default function CartPage() {
               </p>
               <Link
                 href="/checkout"
-                className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-full gold-btn-ref px-4 text-xs uppercase tracking-widest font-semibold text-white transition "
+                className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-bark px-4 text-sm font-semibold text-white transition hover:bg-mocha"
               >
                 Continuar al checkout
               </Link>

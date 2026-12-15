@@ -7,6 +7,7 @@ export type CartItem = {
   imageUrl: string | null;
   priceCents: number;
   quantity: number;
+  maxQuantity: number;
 };
 
 type CartState = {
@@ -35,7 +36,10 @@ function isValidItem(value: unknown): value is CartItem {
     item.priceCents >= 0 &&
     typeof item.quantity === "number" &&
     Number.isSafeInteger(item.quantity) &&
-    item.quantity > 0
+    item.quantity > 0 &&
+    typeof item.maxQuantity === "number" &&
+    Number.isSafeInteger(item.maxQuantity) &&
+    item.maxQuantity > 0
   );
 }
 
@@ -56,7 +60,11 @@ export const useCartStore = create<CartState>()(
             return {
               items: state.items.map((entry) =>
                 entry.id === item.id
-                  ? { ...entry, quantity: entry.quantity + 1 }
+                  ? {
+                      ...entry,
+                      maxQuantity: item.maxQuantity,
+                      quantity: Math.min(entry.quantity + 1, item.maxQuantity),
+                    }
                   : entry,
               ),
             };
@@ -70,7 +78,10 @@ export const useCartStore = create<CartState>()(
         set((state) => ({
           items: state.items.map((item) =>
             item.id === id
-              ? { ...item, quantity: item.quantity + 1 }
+              ? {
+                  ...item,
+                  quantity: Math.min(item.quantity + 1, item.maxQuantity),
+                }
               : item,
           ),
         })),
@@ -104,7 +115,10 @@ export const useCartStore = create<CartState>()(
         return {
           ...current,
           items: Array.isArray(persistedItems)
-            ? persistedItems.filter(isValidItem)
+            ? persistedItems.filter(isValidItem).map((item) => ({
+                ...item,
+                quantity: Math.min(item.quantity, item.maxQuantity),
+              }))
             : [],
         };
       },
