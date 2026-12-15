@@ -15,6 +15,7 @@ const productos: PublicCatalogProduct[] = [
     categoria: { id: 10, nombre: "Ramos" },
     imagenPrincipal: null,
     disponible: true,
+    stockDisponible: 5,
   },
   {
     id: 2,
@@ -24,6 +25,7 @@ const productos: PublicCatalogProduct[] = [
     categoria: { id: 20, nombre: "Flores" },
     imagenPrincipal: null,
     disponible: false,
+    stockDisponible: 0,
   },
   {
     id: 3,
@@ -33,6 +35,7 @@ const productos: PublicCatalogProduct[] = [
     categoria: { id: 30, nombre: "Plantas" },
     imagenPrincipal: null,
     disponible: true,
+    stockDisponible: 3,
   },
 ];
 
@@ -49,7 +52,7 @@ test("filtra productos por categoría y permite volver a todas", () => {
 
 test("busca por nombre sin distinguir mayúsculas y combina categoría", () => {
   assert.deepEqual(
-    filterCatalogProducts(productos, null, "  ROSA ").map(
+    filterCatalogProducts(productos, null, " ROSA ").map(
       (producto) => producto.id,
     ),
     [1, 2],
