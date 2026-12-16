@@ -397,12 +397,14 @@ export async function POST(request: Request) {
           );
         }
 
+        console.error("Error al crear el pedido:", error);
         return internalError();
       }
     }
 
     return internalError();
-  } catch {
+  } catch (error) {
+    console.error("Error inesperado en el checkout:", error);
     return internalError();
   }
 }

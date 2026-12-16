@@ -5,7 +5,7 @@ import { requireAdminPage } from "@/lib/admin-page";
 const sections = [
   {
     title: "Productos",
-    description: "Próximamente: consulta y gestión del catálogo.",
+    description: "Creá, editá y activá los productos del catálogo.",
     href: "/admin/productos",
     symbol: "✿",
     upcoming: false,
@@ -29,6 +29,20 @@ const sections = [
     description: "Consultá saldos y registrá movimientos de stock.",
     href: "/admin/stock",
     symbol: "◌",
+    upcoming: false,
+  },
+  {
+    title: "Ventas",
+    description: "Registrá las ventas hechas en el local.",
+    href: "/admin/ventas",
+    symbol: "$",
+    upcoming: false,
+  },
+  {
+    title: "Reportes",
+    description: "Ventas, productos más vendidos y ganancias.",
+    href: "/admin/reportes",
+    symbol: "▲",
     upcoming: false,
   },
 ];
@@ -64,7 +78,7 @@ export default async function AdminHomePage() {
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {sections.map((section) => {
             const content = (
               <>
