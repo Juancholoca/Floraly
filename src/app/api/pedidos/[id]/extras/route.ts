@@ -1,4 +1,5 @@
 import { verificarAdmin, verificarCliente } from "@/lib/auth-utils";
+import { normalizeDedicatoria } from "@/lib/contacto-validation";
 import { prisma } from "@/lib/prisma";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -31,8 +32,12 @@ export async function GET(_: Request, ctx: Ctx) {
     : null;
   return Response.json({
     estado: r.pedido.estado,
-    telefono: r.pedido.usuario.telefono ?? "",
-    mensaje: r.pedido.detalles.find((d) => d.personalizacion?.mensajeTarjeta)?.personalizacion?.mensajeTarjeta ?? "",
+    // Pedidos nuevos guardan teléfono y dedicatoria en el pedido; los anteriores usan el perfil y la personalización.
+    telefono: r.pedido.telefonoContacto ?? r.pedido.usuario.telefono ?? "",
+    mensaje:
+      r.pedido.dedicatoria ??
+      r.pedido.detalles.find((d) => d.personalizacion?.mensajeTarjeta)?.personalizacion?.mensajeTarjeta ??
+      "",
     valoracion: r.pedido.valoracion,
     promedio: resumen?._avg.general ?? null,
     cantidad: resumen?._count ?? 0,
@@ -49,17 +54,17 @@ export async function POST(request: Request, ctx: Ctx) {
 
   if (body?.tipo === "datos") {
     if (typeof body.mensaje !== "string") return error("El mensaje debe ser texto.");
-    const mensaje = body.mensaje.trim();
-    if (mensaje.includes("\0")) return error("El mensaje tiene caracteres no válidos.");
-    if (mensaje.length > 400) return error("El mensaje es demasiado largo.");
-    const detalle = pedido.detalles.find((d) => d.personalizacion?.mensajeTarjeta) ?? pedido.detalles[0];
+    const dedicatoria = normalizeDedicatoria(body.mensaje);
+    if (!dedicatoria.success) return error(dedicatoria.error);
     if (pedido.estado !== "PENDIENTE") return error("La dedicatoria ya no se puede modificar.", 409);
-    if (!detalle) return error("El pedido no tiene productos para agregar una dedicatoria.", 409);
-    await prisma.personalizacion.upsert({
-      where: { detalleId: detalle.id },
-      create: { detalleId: detalle.id, mensajeTarjeta: mensaje || null },
-      update: { mensajeTarjeta: mensaje || null },
-    });
+    // Se limpia también el mensaje viejo (pedidos anteriores) para que no reaparezca al borrar la dedicatoria.
+    await prisma.$transaction([
+      prisma.pedido.update({ where: { id: pedido.id }, data: { dedicatoria: dedicatoria.data } }),
+      prisma.personalizacion.updateMany({
+        where: { pedidoDetalle: { pedidoId: pedido.id }, mensajeTarjeta: { not: null } },
+        data: { mensajeTarjeta: null },
+      }),
+    ]);
     return Response.json({ ok: true });
   }
 

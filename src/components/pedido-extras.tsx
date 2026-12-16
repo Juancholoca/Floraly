@@ -74,7 +74,7 @@ export function PedidoExtras({ pedidoId, admin = false }: { pedidoId: string | n
     <>
       <form className={caja} onSubmit={(e) => { e.preventDefault(); enviar({ tipo: "datos", mensaje: d.mensaje }, "Datos guardados."); }}>
         <p>Teléfono de contacto: {d.telefono || "sin cargar"}{" "}
-          <a className="underline" href="/perfil">Editar en mi perfil</a></p>
+          {!d.telefono && <a className="underline" href="/perfil">Cargarlo en mi perfil</a>}</p>
         <label className="mt-3 block">Tarjeta con dedicatoria (opcional, podés firmarla)
           <textarea className={campo} maxLength={400} disabled={!editable} value={d.mensaje} placeholder="Para Ana: ¡feliz cumple! De Juan" onChange={(e) => setD({ ...d, mensaje: e.target.value })} />
         </label>

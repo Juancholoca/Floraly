@@ -75,6 +75,9 @@ type CheckoutBodyOptions = {
   metodoPagoId?: number;
   fechaProgramada?: string;
   franjaHoraria?: string;
+  telefonoContacto?: string;
+  dedicatoria?: string | null;
+  guardarEnPerfil?: boolean;
 };
 
 function assertTestDatabase(value: string | undefined): void {
@@ -432,6 +435,9 @@ function checkoutBody(
     metodoPagoId: options.metodoPagoId ?? fixture.paymentMethodIds.active,
     fechaProgramada: options.fechaProgramada ?? fixture.fechaProgramada,
     franjaHoraria: options.franjaHoraria ?? "10:00",
+    telefonoContacto: options.telefonoContacto ?? "+5491112345678",
+    dedicatoria: options.dedicatoria ?? null,
+    guardarEnPerfil: options.guardarEnPerfil ?? false,
   };
 }
 
@@ -515,6 +521,14 @@ async function readCheckoutResponse(
   if (fixture) {
     fixture.orderIds.add(payload.pedido.id);
   }
+  return payload;
+}
+
+async function readRecordBody(
+  response: Response,
+): Promise<Record<string, unknown>> {
+  const payload: unknown = await response.json();
+  assert.ok(isRecord(payload));
   return payload;
 }
 
@@ -1280,6 +1294,144 @@ describe("checkout integration", { concurrency: false }, () => {
     assert.equal(order.zonaEnvioId, null);
     assert.equal(order.costoEnvio.toFixed(2), "0.00");
     assert.equal(order.total.toFixed(2), "2500.50");
+  });
+
+  test("still requires login to see the checkout options or to place an order", async () => {
+    const fixture = await createFixture();
+    setAuthenticatedUser(null);
+
+    await assertErrorResponse(await checkoutOptionsHandler(), 401);
+    await assertErrorResponse(
+      await postCheckout(
+        checkoutBody(fixture, {
+          dedicatoria: "Para Ana",
+          telefonoContacto: "+5491112345678",
+        }),
+      ),
+      401,
+    );
+    await assertNoOrders(fixture);
+  });
+
+  test("returns the profile phone so the checkout can prefill it", async () => {
+    const fixture = await createFixture();
+    setAuthenticatedUser(fixture.userIds[0]);
+
+    await prisma.usuario.update({
+      where: { id: fixture.userIds[0] },
+      data: { telefono: "+5491100000000" },
+    });
+    const conTelefono = await checkoutOptionsHandler();
+    assert.equal(conTelefono.status, 200);
+    assert.equal((await readRecordBody(conTelefono)).telefono, "+5491100000000");
+
+    await prisma.usuario.update({
+      where: { id: fixture.userIds[0] },
+      data: { telefono: null },
+    });
+    const sinTelefono = await checkoutOptionsHandler();
+    assert.equal((await readRecordBody(sinTelefono)).telefono, "");
+  });
+
+  test("replaces the profile phone only when the customer asks for it", async () => {
+    const fixture = await createFixture();
+    setAuthenticatedUser(fixture.userIds[0]);
+    await prisma.usuario.update({
+      where: { id: fixture.userIds[0] },
+      data: { telefono: "+5491100000000" },
+    });
+
+    const response = await postCheckout(
+      checkoutBody(fixture, {
+        telefonoContacto: "+5491187654321",
+        guardarEnPerfil: true,
+      }),
+    );
+
+    assert.equal(response.status, 201);
+    const payload = await readCheckoutResponse(response, fixture);
+    const order = await prisma.pedido.findUniqueOrThrow({
+      where: { id: payload.pedido.id },
+    });
+    assert.equal(order.telefonoContacto, "+5491187654321");
+    const user = await prisma.usuario.findUniqueOrThrow({
+      where: { id: fixture.userIds[0] },
+      select: { telefono: true },
+    });
+    assert.equal(user.telefono, "+5491187654321");
+  });
+
+  test("rejects a checkout without a valid contact phone", async () => {
+    const fixture = await createFixture();
+    setAuthenticatedUser(fixture.userIds[0]);
+
+    for (const telefonoContacto of ["", "1112345678", "+54 abc"]) {
+      const response = await postCheckout(
+        checkoutBody(fixture, { telefonoContacto }),
+      );
+      await assertErrorResponse(response, 400);
+    }
+    const { telefonoContacto: _omitido, ...sinTelefono } = checkoutBody(fixture);
+    await assertErrorResponse(await postCheckout(sinTelefono), 400);
+    assert.equal(
+      await prisma.pedido.count({ where: { usuarioId: fixture.userIds[0] } }),
+      0,
+    );
+  });
+
+  test("stores the contact phone and gift card on the order and fills an empty profile phone", async () => {
+    const fixture = await createFixture();
+    setAuthenticatedUser(fixture.userIds[0]);
+    await prisma.usuario.update({
+      where: { id: fixture.userIds[0] },
+      data: { telefono: null },
+    });
+
+    const response = await postCheckout(
+      checkoutBody(fixture, {
+        telefonoContacto: "+54 9 11 1234-5678",
+        dedicatoria: "  Para Ana: ¡feliz cumple! De Juan  ",
+      }),
+    );
+
+    assert.equal(response.status, 201);
+    const payload = await readCheckoutResponse(response, fixture);
+    const order = await prisma.pedido.findUniqueOrThrow({
+      where: { id: payload.pedido.id },
+    });
+    assert.equal(order.telefonoContacto, "+5491112345678");
+    assert.equal(order.dedicatoria, "Para Ana: ¡feliz cumple! De Juan");
+    const user = await prisma.usuario.findUniqueOrThrow({
+      where: { id: fixture.userIds[0] },
+      select: { telefono: true },
+    });
+    assert.equal(user.telefono, "+5491112345678");
+  });
+
+  test("keeps the profile phone when an order uses a different contact phone", async () => {
+    const fixture = await createFixture();
+    setAuthenticatedUser(fixture.userIds[0]);
+    await prisma.usuario.update({
+      where: { id: fixture.userIds[0] },
+      data: { telefono: "+5491100000000" },
+    });
+
+    const response = await postCheckout(
+      checkoutBody(fixture, { telefonoContacto: "+5491187654321" }),
+    );
+
+    assert.equal(response.status, 201);
+    const payload = await readCheckoutResponse(response, fixture);
+    const order = await prisma.pedido.findUniqueOrThrow({
+      where: { id: payload.pedido.id },
+    });
+    assert.equal(order.telefonoContacto, "+5491187654321");
+    assert.equal(order.dedicatoria, null);
+    const user = await prisma.usuario.findUniqueOrThrow({
+      where: { id: fixture.userIds[0] },
+      select: { telefono: true },
+    });
+    assert.equal(user.telefono, "+5491100000000");
   });
 
   test("counts pending orders, ignores cancellations, and enforces daily capacity", async () => {

@@ -32,6 +32,7 @@ function envioBody(overrides: Record<string, unknown> = {}) {
     metodoPagoId: 2,
     fechaProgramada: "2098-01-15",
     franjaHoraria: "10:00",
+    telefonoContacto: "+5491112345678",
     ...overrides,
   };
 }
@@ -51,6 +52,7 @@ function retiroBody(overrides: Record<string, unknown> = {}) {
     metodoPagoId: 2,
     fechaProgramada: "2098-01-15",
     franjaHoraria: "10:00",
+    telefonoContacto: "+5491112345678",
     ...overrides,
   };
 }
@@ -215,6 +217,125 @@ test("normalizes shipping and local pickup requests", async (t) => {
   });
 });
 
+test("requires a valid contact phone and normalizes its formatting", async (t) => {
+  await t.test("rejects a missing phone, no country code, and wrong lengths", () => {
+    for (const telefonoContacto of [
+      undefined,
+      null,
+      "",
+      "   ",
+      "1112345678",
+      "+54",
+      "+1234567",
+      "+1234567890123456",
+      "+54 9 11 abcd 5678",
+      5491112345678,
+    ]) {
+      assert.equal(
+        validateAndNormalizeCheckoutBody(retiroBody({ telefonoContacto })).success,
+        false,
+        `debería rechazar ${String(telefonoContacto)}`,
+      );
+    }
+  });
+
+  await t.test("strips spaces, dashes, dots, and parentheses", () => {
+    for (const telefonoContacto of [
+      "+54 9 11 1234 5678",
+      "+54 (9) 11-1234-5678",
+      " +54.9.11.1234.5678 ",
+    ]) {
+      assert.equal(
+        normalizedRequest(retiroBody({ telefonoContacto })).telefonoContacto,
+        "+5491112345678",
+      );
+    }
+  });
+});
+
+test("treats the gift card message as optional and validates it", async (t) => {
+  await t.test("defaults to no message when omitted, null, or blank", () => {
+    for (const dedicatoria of [undefined, null, "", "   \n "]) {
+      assert.equal(
+        normalizedRequest(retiroBody({ dedicatoria })).dedicatoria,
+        null,
+      );
+    }
+  });
+
+  await t.test("trims the message and keeps its line breaks", () => {
+    assert.equal(
+      normalizedRequest(retiroBody({ dedicatoria: "  Para Ana\nDe Juan  " }))
+        .dedicatoria,
+      "Para Ana\nDe Juan",
+    );
+  });
+
+  await t.test("accepts exactly 400 characters and rejects 401", () => {
+    assert.equal(
+      validateAndNormalizeCheckoutBody(
+        retiroBody({ dedicatoria: "a".repeat(400) }),
+      ).success,
+      true,
+    );
+    assert.equal(
+      validateAndNormalizeCheckoutBody(
+        retiroBody({ dedicatoria: "a".repeat(401) }),
+      ).success,
+      false,
+    );
+  });
+
+  await t.test("rejects non-text values and null characters", () => {
+    for (const dedicatoria of [123, {}, ["hola"], "hola\0"]) {
+      assert.equal(
+        validateAndNormalizeCheckoutBody(retiroBody({ dedicatoria })).success,
+        false,
+      );
+    }
+  });
+});
+
+test("keeps phone and card message for both delivery modes", () => {
+  for (const body of [envioBody(), retiroBody()]) {
+    const request = normalizedRequest({
+      ...body,
+      telefonoContacto: "+54 9 11 1234 5678",
+      dedicatoria: "Para Ana",
+    });
+    assert.equal(request.telefonoContacto, "+5491112345678");
+    assert.equal(request.dedicatoria, "Para Ana");
+  }
+
+  for (const body of [envioBody(), retiroBody()]) {
+    const { telefonoContacto: _omitido, ...sinTelefono } = body;
+    assert.equal(validateAndNormalizeCheckoutBody(sinTelefono).success, false);
+  }
+});
+
+test("saves the phone in the profile only when explicitly requested", async (t) => {
+  await t.test("defaults to false", () => {
+    assert.equal(normalizedRequest(retiroBody()).guardarEnPerfil, false);
+    assert.equal(
+      normalizedRequest(retiroBody({ guardarEnPerfil: false })).guardarEnPerfil,
+      false,
+    );
+  });
+
+  await t.test("accepts true and rejects non-boolean values", () => {
+    assert.equal(
+      normalizedRequest(retiroBody({ guardarEnPerfil: true })).guardarEnPerfil,
+      true,
+    );
+    for (const guardarEnPerfil of ["true", 1, null, {}]) {
+      assert.equal(
+        validateAndNormalizeCheckoutBody(retiroBody({ guardarEnPerfil })).success,
+        false,
+      );
+    }
+  });
+});
+
 test("hashes normalized checkout requests deterministically", () => {
   const request = normalizedRequest(envioBody());
   const hash = calculateCheckoutRequestHash(request);
@@ -273,6 +394,9 @@ test("changes the request hash when any relevant field changes", () => {
     normalizedRequest(envioBody({ metodoPagoId: 6 })),
     normalizedRequest(envioBody({ fechaProgramada: "2098-01-16" })),
     normalizedRequest(envioBody({ franjaHoraria: "12:00" })),
+    normalizedRequest(envioBody({ telefonoContacto: "+5491187654321" })),
+    normalizedRequest(envioBody({ dedicatoria: "Feliz cumple" })),
+    normalizedRequest(envioBody({ guardarEnPerfil: true })),
   ];
 
   for (const request of changedRequests) {

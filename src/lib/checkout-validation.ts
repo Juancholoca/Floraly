@@ -5,6 +5,7 @@ import {
   isDeliverySlotStart,
   isValidCalendarDate,
 } from "@/lib/checkout-schedule";
+import { normalizeDedicatoria, normalizeTelefono } from "@/lib/contacto-validation";
 
 export const MAX_IDEMPOTENCY_KEY_LENGTH = 128;
 export const MAX_CHECKOUT_ITEMS = 100;
@@ -27,6 +28,10 @@ export type NormalizedCheckoutRequest = {
   metodoPagoId: number;
   fechaProgramada: string;
   franjaHoraria: string;
+  telefonoContacto: string;
+  dedicatoria: string | null;
+  // true: además de guardarse en el pedido, el teléfono reemplaza al del perfil.
+  guardarEnPerfil: boolean;
 };
 
 export type CheckoutValidationResult =
@@ -82,6 +87,9 @@ export function validateAndNormalizeCheckoutBody(
     "metodoPagoId",
     "fechaProgramada",
     "franjaHoraria",
+    "telefonoContacto",
+    "dedicatoria",
+    "guardarEnPerfil",
   ]);
 
   if (Object.keys(body).some((field) => !allowedFields.has(field))) {
@@ -189,6 +197,29 @@ export function validateAndNormalizeCheckoutBody(
     };
   }
 
+  const telefonoContacto = normalizeTelefono(body.telefonoContacto);
+  if (telefonoContacto === null) {
+    return {
+      success: false,
+      error: "Ingresá un teléfono de contacto válido, con código de país (por ejemplo +54 9 11 1234 5678).",
+    };
+  }
+
+  const dedicatoria = normalizeDedicatoria(body.dedicatoria);
+  if (!dedicatoria.success) {
+    return dedicatoria;
+  }
+
+  if (
+    body.guardarEnPerfil !== undefined &&
+    typeof body.guardarEnPerfil !== "boolean"
+  ) {
+    return {
+      success: false,
+      error: "La opción de guardar el teléfono en el perfil no es válida.",
+    };
+  }
+
   const direccion = validateNullableId(body.direccionId, "direccionId");
   if (!direccion.success) {
     return direccion;
@@ -245,6 +276,9 @@ export function validateAndNormalizeCheckoutBody(
       metodoPagoId: body.metodoPagoId,
       fechaProgramada: body.fechaProgramada,
       franjaHoraria: body.franjaHoraria,
+      telefonoContacto,
+      dedicatoria: dedicatoria.data,
+      guardarEnPerfil: body.guardarEnPerfil === true,
     },
   };
 }
@@ -282,6 +316,9 @@ function isNormalizedCheckoutRequest(
     "metodoPagoId",
     "fechaProgramada",
     "franjaHoraria",
+    "telefonoContacto",
+    "dedicatoria",
+    "guardarEnPerfil",
   ]);
   if (Object.keys(value).some((field) => !allowedFields.has(field))) {
     return false;
@@ -295,7 +332,18 @@ function isNormalizedCheckoutRequest(
       value.tipoEntrega !== "RETIRO_LOCAL") ||
     !isValidId(value.metodoPagoId) ||
     !isValidCalendarDate(value.fechaProgramada) ||
-    !isDeliverySlotStart(value.franjaHoraria)
+    !isDeliverySlotStart(value.franjaHoraria) ||
+    normalizeTelefono(value.telefonoContacto) !== value.telefonoContacto ||
+    typeof value.guardarEnPerfil !== "boolean"
+  ) {
+    return false;
+  }
+
+  const dedicatoria = normalizeDedicatoria(value.dedicatoria);
+  if (
+    value.dedicatoria === undefined ||
+    !dedicatoria.success ||
+    dedicatoria.data !== value.dedicatoria
   ) {
     return false;
   }
@@ -346,6 +394,9 @@ export function calculateCheckoutRequestHash(request: unknown): string {
     metodoPagoId: request.metodoPagoId,
     fechaProgramada: request.fechaProgramada,
     franjaHoraria: request.franjaHoraria,
+    telefonoContacto: request.telefonoContacto,
+    dedicatoria: request.dedicatoria,
+    guardarEnPerfil: request.guardarEnPerfil,
   };
 
   return createHash("sha256")

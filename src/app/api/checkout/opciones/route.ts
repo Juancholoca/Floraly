@@ -15,7 +15,7 @@ export async function GET() {
   try {
     const usuarioId = Number(autorizacion.usuario.id);
 
-    const [direcciones, zonas, metodosPago] = await Promise.all([
+    const [direcciones, zonas, metodosPago, usuario] = await Promise.all([
       prisma.direccion.findMany({
         where: { usuarioId, activa: true },
         orderBy: [{ localidad: "asc" }, { calle: "asc" }, { numero: "asc" }],
@@ -48,6 +48,10 @@ export async function GET() {
           nombre: true,
         },
       }),
+      prisma.usuario.findUnique({
+        where: { id: usuarioId },
+        select: { telefono: true },
+      }),
     ]);
 
     return Response.json({
@@ -58,6 +62,7 @@ export async function GET() {
         costoEnvio: zona.costoEnvio.toString(),
       })),
       metodosPago,
+      telefono: usuario?.telefono ?? "",
     });
   } catch {
     return Response.json(

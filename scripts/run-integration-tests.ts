@@ -104,6 +104,7 @@ function main(): void {
       "--test",
       "tests/integration/registro.test.ts",
       "tests/integration/checkout.test.ts",
+      "tests/integration/pedido-contacto.test.ts",
       "tests/integration/pedidos-admin.test.ts",
       "tests/integration/mis-pedidos.test.ts",
       "tests/integration/catalogo-publico.test.ts",

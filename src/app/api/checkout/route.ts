@@ -265,6 +265,8 @@ export async function POST(request: Request) {
                 total: centsToDecimalString(data.totalCents),
                 claveIdempotencia: idempotencyKey.data,
                 solicitudHash,
+                telefonoContacto: normalized.data.telefonoContacto,
+                dedicatoria: normalized.data.dedicatoria,
               },
               select: {
                 id: true,
@@ -273,6 +275,16 @@ export async function POST(request: Request) {
                 fechaPedido: true,
                 fechaEntregaProgramada: true,
               },
+            });
+
+            // El teléfono del perfil se completa si estaba vacío. Si ya tenía uno,
+            // solo se reemplaza cuando la persona lo pidió (guardarEnPerfil): este
+            // pedido puede usar el teléfono de quien recibe las flores.
+            await tx.usuario.updateMany({
+              where: normalized.data.guardarEnPerfil
+                ? { id: usuarioId }
+                : { id: usuarioId, telefono: null },
+              data: { telefono: normalized.data.telefonoContacto },
             });
 
             await tx.pedidoDetalle.createMany({

@@ -6,6 +6,7 @@ const unitTestFiles = [
   "tests/unit/auth-links.test.ts",
   "tests/unit/safe-callback-url.test.ts",
   "tests/unit/checkout-validation.test.ts",
+  "tests/unit/checkout-page-structure.test.ts",
   "tests/unit/direccion-validation.test.ts",
   "tests/unit/catalog-filter.test.ts",
   "tests/unit/stock-movimiento-validation.test.ts",
