@@ -42,7 +42,11 @@ export async function POST(request: Request) {
 
     if (usuario?.activo) {
       const token = createPasswordResetToken(usuario.id, usuario.contrasenaHash);
-      const base = process.env.NEXTAUTH_URL ?? new URL(request.url).origin;
+      let base = process.env.NEXTAUTH_URL ?? new URL(request.url).origin;
+      // En producción el enlace del mail debe ir siempre por https.
+      if (process.env.NODE_ENV === "production") {
+        base = base.replace(/^http:\/\//, "https://");
+      }
       const enlace = `${base}/restablecer-contrasena?token=${encodeURIComponent(token)}`;
 
       await sendMail({
