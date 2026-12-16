@@ -353,34 +353,32 @@ model Valoracion {
 }
 
 model Pedido {
-  id                     Int          @id @default(autoincrement())
-  usuarioId              Int
-  tipoEntrega            TipoEntrega  @default(ENVIO)
-  direccionId            Int? // null si tipoEntrega = RETIRO_LOCAL
-  zonaEnvioId            Int? // null si tipoEntrega = RETIRO_LOCAL
-  zonaEnvioNombre        String? // snapshot del nombre de la zona al comprar
-  fechaPedido            DateTime     @default(now())
+  id Int @id @default(autoincrement())
+  usuarioId Int
+  tipoEntrega TipoEntrega @default(ENVIO)
+  direccionId Int?
+  zonaEnvioId Int?
+  zonaEnvioNombre String?
+  fechaPedido DateTime @default(now())
   fechaEntregaProgramada DateTime?
-  estado                 EstadoPedido @default(PENDIENTE)
-  observaciones          String?
-  telefonoContacto       String?      @db.VarChar(20) // teléfono para coordinar la entrega (se guarda al comprar)
-  dedicatoria            String?      @db.VarChar(400) // texto de la tarjeta, opcional
-  subtotal               Decimal      @db.Decimal(12, 2)
-  costoEnvio             Decimal      @default(0) @db.Decimal(12, 2)
-  total                  Decimal      @db.Decimal(12, 2)
-  claveIdempotencia      String?      @db.VarChar(128)
-  solicitudHash          String?      @db.VarChar(64)
-  telefonoContacto       String?      @db.VarChar(20) // se pide en el checkout; null en pedidos anteriores
-  dedicatoria            String?      @db.VarChar(400) // tarjeta opcional del regalo
+  estado EstadoPedido @default(PENDIENTE)
+  observaciones String?
+  telefonoContacto String? @db.VarChar(20)
+  dedicatoria String? @db.VarChar(400)
+  subtotal Decimal @db.Decimal(12, 2)
+  costoEnvio Decimal @default(0) @db.Decimal(12, 2)
+  total Decimal @db.Decimal(12, 2)
+  claveIdempotencia String? @db.VarChar(128)
+  solicitudHash String? @db.VarChar(64)
 
-  usuario          Usuario                 @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
-  direccion        Direccion?              @relation(fields: [direccionId], references: [id], onDelete: Restrict)
-  zonaEnvio        ZonaEnvio?              @relation(fields: [zonaEnvioId], references: [id], onDelete: Restrict)
-  detalles         PedidoDetalle[]
-  historial        HistorialEstadoPedido[]
-  pagos            Pago[]
-  valoracion       Valoracion?
-  factura          Factura?
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  direccion Direccion? @relation(fields: [direccionId], references: [id], onDelete: Restrict)
+  zonaEnvio ZonaEnvio? @relation(fields: [zonaEnvioId], references: [id], onDelete: Restrict)
+  detalles PedidoDetalle[]
+  historial HistorialEstadoPedido[]
+  pagos Pago[]
+  valoracion Valoracion?
+  factura Factura?
   movimientosStock MovimientoStock[]
 
   @@unique([usuarioId, claveIdempotencia])
