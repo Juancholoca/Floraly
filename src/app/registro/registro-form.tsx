@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
+import { PasswordInput } from "@/components/auth/password-input";
+
 export function RegistroForm({ callbackUrl }: { callbackUrl: string }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -93,12 +95,12 @@ export function RegistroForm({ callbackUrl }: { callbackUrl: string }) {
       </div>
       <div>
         <label htmlFor="password" className="text-sm font-semibold text-bark">Contraseña</label>
-        <input id="password" name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={72} className={fieldClassName} />
+        <PasswordInput id="password" name="password" autoComplete="new-password" required minLength={12} maxLength={72} />
         <p className="mt-1.5 text-xs text-cocoa">Usá al menos 12 caracteres.</p>
       </div>
       <div>
         <label htmlFor="confirmPassword" className="text-sm font-semibold text-bark">Confirmar contraseña</label>
-        <input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={72} className={fieldClassName} />
+        <PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" required minLength={12} maxLength={72} />
       </div>
 
       <button type="submit" disabled={loading} className="min-h-11 w-full rounded-full gold-btn-ref px-4 text-xs uppercase tracking-widest font-semibold text-white disabled:opacity-60">

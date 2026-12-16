@@ -145,14 +145,11 @@ export default function CartPage() {
                 <span>{unitCount}</span>
               </div>
               <div className="mt-3 flex items-center justify-between border-t border-sand pt-4">
-                <span className="font-semibold text-bark">Total informativo</span>
+                <span className="font-semibold text-bark">Total</span>
                 <span className="text-lg font-bold text-bark">
                   {formatCents(totalCents)}
                 </span>
               </div>
-              <p className="mt-3 text-xs leading-5 text-cocoa">
-                Los importes definitivos se recalcularán al confirmar la compra.
-              </p>
               <Link
                 href="/checkout"
                 className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-bark px-4 text-sm font-semibold text-white transition hover:bg-mocha"

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { NEGOCIO } from "@/lib/negocio";
+import { ALIAS_MERCADO_PAGO } from "@/lib/pago-info";
 import { ContactoCheckout } from "@/components/checkout/contacto-checkout";
 import {
   TELEFONO_FORMATO_EJEMPLO,
@@ -1329,9 +1330,14 @@ export default function CheckoutPage() {
                   <option key={method.id} value={method.id}>{method.nombre}</option>
                 ))}
               </select>
-              <p className="mt-2 text-xs text-cocoa">
-                Esta etapa prepara la selección. No se realizan pagos ni se solicita información bancaria.
-              </p>
+              {/transfer|mercado/i.test(
+                options?.metodosPago.find((method) => String(method.id) === metodoPagoId)?.nombre ?? "",
+              ) ? (
+                <p className="mt-2 text-xs leading-5 text-cocoa">
+                  Transferí el total al alias de Mercado Pago{" "}
+                  <strong className="text-bark">{ALIAS_MERCADO_PAGO}</strong> y después subí el comprobante desde Mis pedidos.
+                </p>
+              ) : null}
             </div>
 
             {loadingOptions ? (
@@ -1350,7 +1356,7 @@ export default function CheckoutPage() {
 
           {tipoEntrega === "RETIRO_LOCAL" && (
           <aside className="h-fit rounded-2xl border border-sand bg-white p-5 shadow-sm lg:sticky lg:top-6">
-            <h2 className="font-semibold text-bark">Resumen informativo</h2>
+            <h2 className="font-semibold text-bark">Resumen del pedido</h2>
             <div className="mt-4 space-y-3">
               {items.map((item) => (
                 <div key={item.id} className="flex gap-3">
@@ -1377,20 +1383,16 @@ export default function CheckoutPage() {
                 <span>{unitCount}</span>
               </div>
               <div className="mt-2 flex justify-between text-cocoa">
-                <span>Subtotal informado</span>
+                <span>Subtotal</span>
                 <span>{formatCents(informationalTotal)}</span>
               </div>
               <div className="mt-3 flex justify-between border-t border-sand pt-3">
-                <span className="font-semibold">Total informativo</span>
+                <span className="font-semibold">Total</span>
                 <span className="font-bold text-bark">
                   {formatCents(informationalTotal + informationalShipping)}
                 </span>
               </div>
             </div>
-
-            <p className="mt-3 text-xs leading-5 text-cocoa">
-              Los importes definitivos se recalcularán desde PostgreSQL al crear el pedido.
-            </p>
 
             {telefonoNormalizado === null ? (
               <p className="mt-4 text-xs text-cocoa">

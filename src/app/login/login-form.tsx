@@ -4,6 +4,8 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useState } from "react";
 
+import { PasswordInput } from "@/components/auth/password-input";
+
 export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -63,7 +65,10 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
       </div>
       <div>
         <label htmlFor="password" className="text-sm font-semibold text-bark">Contraseña</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required className="mt-1.5 min-h-11 w-full rounded-xl border border-sand px-3.5 text-sm outline-none focus:border-gold focus:ring-2 focus:ring-gold/20" />
+        <PasswordInput id="password" name="password" autoComplete="current-password" required />
+        <p className="mt-2 text-right text-sm">
+          <Link href="/recuperar-contrasena" className="font-semibold text-gold-dark underline underline-offset-4">¿Olvidaste tu contraseña?</Link>
+        </p>
       </div>
       <button type="submit" disabled={loading} className="min-h-11 w-full rounded-full gold-btn-ref px-4 text-xs uppercase tracking-widest font-semibold text-white disabled:opacity-60">
         {loading ? "Ingresando…" : "Ingresar"}

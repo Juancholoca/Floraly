@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { ALIAS_MERCADO_PAGO } from "@/lib/pago-info";
+
 export function ComprobanteForm({ pedidoId, enviado }: { pedidoId: string; enviado: boolean }) {
   const [mensaje, setMensaje] = useState(enviado ? "Ya enviaste un comprobante. Podés reemplazarlo." : "");
   const [subiendo, setSubiendo] = useState(false);
@@ -21,6 +23,9 @@ export function ComprobanteForm({ pedidoId, enviado }: { pedidoId: string; envia
 
   return (
     <div className="bg-white px-5 py-6 text-bark">
+      <p className="mb-4 text-sm">
+        Transferí el total al alias de Mercado Pago <strong>{ALIAS_MERCADO_PAGO}</strong> y subí acá el comprobante.
+      </p>
       <label className="block font-medium">
         Comprobante de transferencia (imagen)
         <input
