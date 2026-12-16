@@ -54,6 +54,14 @@ export function ProductosList() {
   const [productoEnEdicion, setProductoEnEdicion] = useState<number | null>(
     null,
   );
+  const [productoAEliminar, setProductoAEliminar] =
+    useState<ProductoListado | null>(null);
+  const [eliminandoProducto, setEliminandoProducto] = useState(false);
+  const [bloqueoEliminacion, setBloqueoEliminacion] = useState<{
+    mensaje: string;
+    activo: boolean;
+  } | null>(null);
+  const [errorEliminacion, setErrorEliminacion] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -116,6 +124,13 @@ export function ProductosList() {
       return;
     }
 
+    await ejecutarCambioDeEstado(producto, activo);
+  }
+
+  async function ejecutarCambioDeEstado(
+    producto: ProductoListado,
+    activo: boolean,
+  ) {
     setMensajeExito("");
     setMensajeErrorOperacion("");
     setProductoEnCambioDeEstado(producto.id);
@@ -172,6 +187,106 @@ export function ProductosList() {
     } finally {
       setProductoEnCambioDeEstado(null);
     }
+  }
+
+  function abrirEliminacion(producto: ProductoListado) {
+    setMensajeExito("");
+    setMensajeErrorOperacion("");
+    setBloqueoEliminacion(null);
+    setErrorEliminacion("");
+    setProductoAEliminar(producto);
+  }
+
+  function cerrarEliminacion() {
+    if (eliminandoProducto) {
+      return;
+    }
+    setProductoAEliminar(null);
+    setBloqueoEliminacion(null);
+    setErrorEliminacion("");
+  }
+
+  async function handleEliminar() {
+    if (!productoAEliminar || eliminandoProducto) {
+      return;
+    }
+
+    const producto = productoAEliminar;
+    setErrorEliminacion("");
+    setEliminandoProducto(true);
+
+    try {
+      const response = await fetch(`/api/admin/productos/${producto.id}`, {
+        method: "DELETE",
+      });
+      let result: unknown = null;
+      try {
+        result = await response.json();
+      } catch {
+        result = null;
+      }
+
+      if (response.ok) {
+        setProductoAEliminar(null);
+        setBloqueoEliminacion(null);
+        if (productoEnEdicion === producto.id) {
+          setProductoEnEdicion(null);
+        }
+        setMensajeExito(
+          `El producto «${producto.nombre}» se eliminó definitivamente.`,
+        );
+        setCargando(true);
+        setVersionListado((version) => version + 1);
+        return;
+      }
+
+      const mensaje =
+        isRecord(result) && typeof result.error === "string"
+          ? result.error
+          : "No se pudo eliminar el producto. Intentá nuevamente.";
+
+      if (
+        response.status === 409 &&
+        isRecord(result) &&
+        result.code === "PRODUCTO_CON_HISTORIAL"
+      ) {
+        setBloqueoEliminacion({
+          mensaje,
+          activo:
+            typeof result.activo === "boolean" ? result.activo : producto.activo,
+        });
+        return;
+      }
+
+      if (response.status === 404) {
+        setProductoAEliminar(null);
+        setMensajeErrorOperacion(
+          "El producto ya no existe. Se actualizó el listado.",
+        );
+        setCargando(true);
+        setVersionListado((version) => version + 1);
+        return;
+      }
+
+      setErrorEliminacion(mensaje);
+    } catch {
+      setErrorEliminacion(
+        "No se pudo eliminar el producto. Revisá tu conexión e intentá nuevamente.",
+      );
+    } finally {
+      setEliminandoProducto(false);
+    }
+  }
+
+  async function handleDesactivarDesdeDialogo() {
+    if (!productoAEliminar) {
+      return;
+    }
+
+    const producto = productoAEliminar;
+    setProductoAEliminar(null);
+    setBloqueoEliminacion(null);
+    await ejecutarCambioDeEstado(producto, false);
   }
 
   return (
@@ -337,6 +452,11 @@ export function ProductosList() {
                       procesando={productoEnCambioDeEstado === producto.id}
                       onCambiar={handleToggleEstado}
                     />
+                    <AccionEliminarProducto
+                      producto={producto}
+                      deshabilitado={productoEnCambioDeEstado !== null}
+                      onEliminar={abrirEliminacion}
+                    />
                   </div>
                 </article>
               ))}
@@ -421,6 +541,11 @@ export function ProductosList() {
                               procesando={productoEnCambioDeEstado === producto.id}
                               onCambiar={handleToggleEstado}
                             />
+                            <AccionEliminarProducto
+                              producto={producto}
+                              deshabilitado={productoEnCambioDeEstado !== null}
+                              onEliminar={abrirEliminacion}
+                            />
                           </div>
                         </td>
                       </tr>
@@ -432,6 +557,18 @@ export function ProductosList() {
           </>
         )}
       </section>
+
+      {productoAEliminar ? (
+        <DialogoEliminarProducto
+          producto={productoAEliminar}
+          eliminando={eliminandoProducto}
+          bloqueo={bloqueoEliminacion}
+          error={errorEliminacion}
+          onCancelar={cerrarEliminacion}
+          onConfirmar={() => void handleEliminar()}
+          onDesactivar={() => void handleDesactivarDesdeDialogo()}
+        />
+      ) : null}
     </div>
   );
 }
@@ -467,6 +604,153 @@ function AccionEstadoProducto({
     >
       {procesando ? "Guardando…" : accion}
     </button>
+  );
+}
+
+function AccionEliminarProducto({
+  producto,
+  deshabilitado,
+  onEliminar,
+}: {
+  producto: ProductoListado;
+  deshabilitado: boolean;
+  onEliminar: (producto: ProductoListado) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`Eliminar ${producto.nombre}`}
+      disabled={deshabilitado}
+      onClick={() => onEliminar(producto)}
+      className="min-h-10 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-800 transition hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      Eliminar
+    </button>
+  );
+}
+
+function DialogoEliminarProducto({
+  producto,
+  eliminando,
+  bloqueo,
+  error,
+  onCancelar,
+  onConfirmar,
+  onDesactivar,
+}: {
+  producto: ProductoListado;
+  eliminando: boolean;
+  bloqueo: { mensaje: string; activo: boolean } | null;
+  error: string;
+  onCancelar: () => void;
+  onConfirmar: () => void;
+  onDesactivar: () => void;
+}) {
+  // Escape cierra el cuadro (salvo mientras se está eliminando).
+  useEffect(() => {
+    if (eliminando) {
+      return;
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onCancelar();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [eliminando, onCancelar]);
+
+  const botonSecundario =
+    "min-h-11 rounded-xl border border-emerald-200 px-5 py-2.5 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-55";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      onClick={onCancelar}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="eliminar-producto-titulo"
+        onClick={(event) => event.stopPropagation()}
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-3xl border border-emerald-100 bg-white p-6 shadow-xl"
+      >
+        <h2
+          id="eliminar-producto-titulo"
+          className="text-lg font-semibold text-slate-900"
+        >
+          {bloqueo ? "No se puede eliminar" : "Eliminar producto"}
+        </h2>
+
+        {bloqueo ? (
+          <>
+            <p
+              role="alert"
+              className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"
+            >
+              {bloqueo.mensaje}
+            </p>
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button type="button" onClick={onCancelar} className={botonSecundario}>
+                Cerrar
+              </button>
+              {bloqueo.activo ? (
+                <button
+                  type="button"
+                  onClick={onDesactivar}
+                  className="min-h-11 rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                >
+                  Desactivar producto
+                </button>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="mt-3 text-sm leading-6 text-slate-700">
+              ¿Querés eliminar definitivamente{" "}
+              <strong>«{producto.nombre}»</strong>? Esta acción no se puede
+              deshacer y también se borrarán sus imágenes.
+            </p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Si el producto tiene pedidos, ventas o movimientos de stock, no
+              se eliminará: te vamos a ofrecer desactivarlo para conservar el
+              historial.
+            </p>
+
+            {error ? (
+              <p
+                role="alert"
+                className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+              >
+                {error}
+              </p>
+            ) : null}
+
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={onCancelar}
+                disabled={eliminando}
+                className={botonSecundario}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={onConfirmar}
+                disabled={eliminando}
+                className="min-h-11 rounded-xl bg-rose-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 disabled:cursor-not-allowed disabled:opacity-55"
+              >
+                {eliminando ? "Eliminando…" : "Eliminar definitivamente"}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 

@@ -10,6 +10,8 @@ const unitTestFiles = [
   "tests/unit/direccion-validation.test.ts",
   "tests/unit/catalog-filter.test.ts",
   "tests/unit/stock-movimiento-validation.test.ts",
+  "tests/unit/categoria-validation.test.ts",
+  "tests/unit/producto-eliminacion.test.ts",
 ].map((file) => resolve(process.cwd(), file));
 
 const result = spawnSync(

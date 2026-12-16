@@ -54,6 +54,9 @@ const tamanoLabels: Record<(typeof Tamano)[keyof typeof Tamano], string> = {
   GRANDE: "Grande",
 };
 
+// Error de la subida de imagen: su mensaje es el motivo real y se muestra tal cual.
+class ErrorSubidaImagen extends Error {}
+
 export function CreateProductForm({
   onCancel,
   onCreated,
@@ -137,15 +140,20 @@ export function CreateProductForm({
       "/api/admin/productos/imagenes/subir",
       { method: "POST", body: uploadData },
     );
-    const uploadResult = (await uploadResponse.json()) as
-      | { publicId: string }
-      | { error?: string };
+    let uploadResult: { publicId?: string; error?: string } | null = null;
+    try {
+      uploadResult = (await uploadResponse.json()) as {
+        publicId?: string;
+        error?: string;
+      };
+    } catch {
+      uploadResult = null;
+    }
 
-    if (!uploadResponse.ok || !("publicId" in uploadResult)) {
-      throw new Error(
-        "error" in uploadResult
-          ? uploadResult.error ?? "No se pudo subir la imagen."
-          : "No se pudo subir la imagen.",
+    if (!uploadResponse.ok || !uploadResult?.publicId) {
+      throw new ErrorSubidaImagen(
+        uploadResult?.error ??
+          `No se pudo subir la imagen (error ${uploadResponse.status}). Probá con otra imagen o intentá más tarde.`,
       );
     }
 
@@ -232,12 +240,16 @@ export function CreateProductForm({
       } else {
         onCreated();
       }
-    } catch {
-      setErrorEnvio(
-        initialProduct
-          ? "No se pudo guardar el producto o su imagen. Intentá nuevamente."
-          : "No se pudo crear el producto o subir su imagen. Intentá nuevamente.",
-      );
+    } catch (error) {
+      if (error instanceof ErrorSubidaImagen) {
+        setErrorEnvio(error.message);
+      } else {
+        setErrorEnvio(
+          initialProduct
+            ? "No se pudo guardar el producto o su imagen. Intentá nuevamente."
+            : "No se pudo crear el producto o subir su imagen. Intentá nuevamente.",
+        );
+      }
     } finally {
       setEnviando(false);
     }

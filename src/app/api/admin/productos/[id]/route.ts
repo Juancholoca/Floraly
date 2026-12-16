@@ -3,6 +3,10 @@ import { verificarAdmin } from "@/lib/auth-utils";
 import { Tamano, TipoProducto } from "@/generated/prisma/enums";
 import { resolveUploadedProductImageUrl } from "@/lib/cloudinary";
 import { PRODUCT_IMAGE_PUBLIC_ID_PATTERN } from "@/lib/product-image-constants";
+import {
+  hayMotivosDeBloqueo,
+  mensajeBloqueoProducto,
+} from "@/lib/producto-eliminacion";
 
 type UpdateProductInput = {
   nombre: string;
@@ -472,6 +476,130 @@ export async function PATCH(
 
     return Response.json(
       { error: "No se pudo actualizar el producto." },
+      { status: 500 },
+    );
+  }
+}
+
+// Elimina un producto solo si no tiene historial. Si tiene pedidos, ventas,
+// movimientos de stock, stock cargado o es insumo de alguna receta, NO se toca
+// nada y se responde 409 para que el panel ofrezca desactivarlo.
+// Al eliminarlo se borran también sus imágenes, temporadas y su propia receta
+// (ON DELETE CASCADE) y su registro de stock vacío.
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const autorizacion = await verificarAdmin();
+    if (!autorizacion.autorizado) {
+      return autorizacion.respuesta;
+    }
+
+    const id = await getProductId(params);
+    if (id === null) {
+      return Response.json(
+        { error: "El producto indicado no es válido." },
+        { status: 400 },
+      );
+    }
+
+    const resultado = await prisma.$transaction(async (tx) => {
+      const producto = await tx.producto.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          nombre: true,
+          activo: true,
+          stock: { select: { id: true, stockActual: true } },
+          _count: { select: { detallesPedido: true, usadoEnRecetas: true } },
+        },
+      });
+      if (!producto) {
+        return { tipo: "no_existe" } as const;
+      }
+
+      const movimientosStock = producto.stock
+        ? await tx.movimientoStock.count({
+            where: { stockId: producto.stock.id },
+          })
+        : 0;
+
+      const motivos = {
+        pedidos: producto._count.detallesPedido,
+        movimientosStock,
+        recetas: producto._count.usadoEnRecetas,
+        stockCargado: (producto.stock?.stockActual ?? 0) > 0,
+      };
+
+      if (hayMotivosDeBloqueo(motivos)) {
+        return {
+          tipo: "con_historial",
+          activo: producto.activo,
+          motivos,
+        } as const;
+      }
+
+      if (producto.stock) {
+        await tx.stock.delete({ where: { id: producto.stock.id } });
+      }
+      await tx.producto.delete({ where: { id } });
+
+      return { tipo: "ok" } as const;
+    });
+
+    if (resultado.tipo === "no_existe") {
+      return Response.json(
+        { error: "El producto indicado no existe." },
+        { status: 404 },
+      );
+    }
+
+    if (resultado.tipo === "con_historial") {
+      return Response.json(
+        {
+          error: mensajeBloqueoProducto(resultado.motivos, resultado.activo),
+          code: "PRODUCTO_CON_HISTORIAL",
+          activo: resultado.activo,
+          motivos: resultado.motivos,
+        },
+        { status: 409 },
+      );
+    }
+
+    return Response.json({ ok: true });
+  } catch (error) {
+    const code =
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      typeof error.code === "string"
+        ? error.code
+        : undefined;
+
+    if (code === "P2025") {
+      return Response.json(
+        { error: "El producto indicado no existe." },
+        { status: 404 },
+      );
+    }
+
+    // Clave foránea: apareció un pedido o movimiento mientras se eliminaba.
+    // La base lo impidió y no se borró nada.
+    if (code === "P2003") {
+      return Response.json(
+        {
+          error:
+            "No se puede eliminar este producto porque recibió pedidos o movimientos mientras se eliminaba. Para conservar el historial, desactivalo.",
+          code: "PRODUCTO_CON_HISTORIAL",
+        },
+        { status: 409 },
+      );
+    }
+
+    console.error("Error al eliminar el producto:", error);
+    return Response.json(
+      { error: "No se pudo eliminar el producto." },
       { status: 500 },
     );
   }

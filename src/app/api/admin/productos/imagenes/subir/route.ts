@@ -205,7 +205,8 @@ export async function POST(request: Request) {
     let publicId: string;
     try {
       publicId = await uploadProductImage(fileBuffer, productId);
-    } catch {
+    } catch (error) {
+      console.error("Error al subir la imagen a Cloudinary:", error);
       return Response.json(
         { error: "No se pudo enviar la imagen al servicio de almacenamiento." },
         { status: 502, headers: { "Cache-Control": "no-store" } },
@@ -215,7 +216,8 @@ export async function POST(request: Request) {
       { publicId },
       { status: 201, headers: { "Cache-Control": "no-store" } },
     );
-  } catch {
+  } catch (error) {
+    console.error("Error al procesar la subida de imagen:", error);
     return Response.json(
       { error: "No se pudo procesar la solicitud de imagen." },
       { status: 500, headers: { "Cache-Control": "no-store" } },

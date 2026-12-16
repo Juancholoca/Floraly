@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { verificarAdmin } from "@/lib/auth-utils";
+import { validarNombreCategoria } from "@/lib/categoria-validation";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -20,10 +21,16 @@ export async function GET() {
         nombre: true,
         descripcion: true,
         activa: true,
+        _count: { select: { productos: true } },
       },
     });
 
-    return Response.json(categorias);
+    return Response.json(
+      categorias.map(({ _count, ...categoria }) => ({
+        ...categoria,
+        productos: _count.productos,
+      })),
+    );
   } catch {
     return Response.json(
       { error: "No se pudieron obtener las categorías." },
@@ -68,13 +75,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const nombre = typeof body.nombre === "string" ? body.nombre.trim() : "";
-    if (!nombre) {
-      return Response.json(
-        { error: "El nombre de la categoría es obligatorio." },
-        { status: 400 },
-      );
+    const nombreValidado = validarNombreCategoria(body.nombre);
+    if (!nombreValidado.success) {
+      return Response.json({ error: nombreValidado.error }, { status: 400 });
     }
+    const nombre = nombreValidado.nombre;
 
     const descripcion =
       body.descripcion === undefined || body.descripcion === null
@@ -87,6 +92,17 @@ export async function POST(request: Request) {
       return Response.json(
         { error: "La descripción debe ser texto." },
         { status: 400 },
+      );
+    }
+
+    const duplicada = await prisma.categoria.findFirst({
+      where: { nombre: { equals: nombre, mode: "insensitive" } },
+      select: { id: true },
+    });
+    if (duplicada) {
+      return Response.json(
+        { error: "Ya existe una categoría con ese nombre." },
+        { status: 409 },
       );
     }
 
